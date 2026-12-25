@@ -2,6 +2,8 @@
 
 GGLauncher 0.4.2 — настольный лаунчер для Minecraft Java Edition. Создавайте отдельные сборки Vanilla, Fabric и Forge, устанавливайте моды и возвращайтесь к своим мирам из одной библиотеки.
 
+[Сайт](https://ggawaper.github.io/GGLauncher/) · [Скачать для Windows x64](https://github.com/ggawaper/GGLauncher/releases/download/v0.4.2/GGLauncher-0.4.2-win-x64.zip) · [Все выпуски](https://github.com/ggawaper/GGLauncher/releases)
+
 ![Главный экран GGLauncher с библиотекой сборок](site/assets/launcher.webp)
 
 [Пакеты для настольных систем](#пакеты-для-настольных-систем) · [Быстрый старт](#быстрый-старт) · [Сборка из исходников](#сборка-из-исходников)
@@ -114,4 +116,3 @@ python3.12 -m venv .venv
 В GitHub Actions запустите `Build GGLauncher` вручную или отправьте тег `v*`. Лаунчер собирается на каждой целевой настольной ОС и проходит встроенный тест перед упаковкой. Пакеты доступны в артефактах запуска. При локальной ручной сборке запускайте `build.py` и `release.py` на целевой ОС.
 
 [Библиотека запуска](https://minecraft-launcher-lib.readthedocs.io/en/stable/) · [Требования к Microsoft](https://minecraft-launcher-lib.readthedocs.io/en/stable/tutorial/microsoft_login.html) · [Modrinth API](https://docs.modrinth.com/api/) · [Условия использования Minecraft](https://www.minecraft.net/en-us/eula)
-

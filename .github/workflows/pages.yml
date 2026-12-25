@@ -28,28 +28,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Set public links
-        env:
-          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-
-          index = Path("site/index.html")
-          html = index.read_text(encoding="utf-8")
-          repository = os.environ["REPOSITORY_URL"]
-          for local, public in {
-              "../README.md": repository,
-              "../README.md#пакеты-для-настольных-систем": f"{repository}#пакеты-для-настольных-систем",
-              "../README.md#сборка-из-исходников": f"{repository}/releases",
-              "../dist/GGLauncher-0.4.2-win-x64.zip":
-                  f"{repository}/releases/download/v0.4.2/GGLauncher-0.4.2-win-x64.zip",
-          }.items():
-              html = html.replace(f'href="{local}"', f'href="{public}"')
-          html = html.replace('>Сборка из исходников <span', '>Все выпуски <span')
-          index.write_text(html, encoding="utf-8")
-          PY
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
