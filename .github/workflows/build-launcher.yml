@@ -1,0 +1,77 @@
+name: Build GGLauncher
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: win-x64
+            runner: windows-2022
+          - target: macos-x64
+            runner: macos-15-intel
+          - target: macos-arm64
+            runner: macos-15
+          - target: linux-x64
+            runner: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install Linux display dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth xdg-utils libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0 libasound2 libnss3
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest -v
+      - run: python build.py
+      - name: Check Windows binary
+        if: runner.os == 'Windows'
+        run: python -c "import subprocess; subprocess.run(['dist/GGLauncher.exe', '--self-test'], check=True, timeout=120)"
+      - name: Check macOS app
+        if: runner.os == 'macOS'
+        run: python -c "import subprocess; subprocess.run(['dist/GGLauncher.app/Contents/MacOS/GGLauncher', '--self-test'], check=True, timeout=120)"
+      - name: Check Linux binary
+        if: runner.os == 'Linux'
+        env:
+          QT_QPA_PLATFORM: xcb
+        run: timeout 120 xvfb-run -a dist/GGLauncher/GGLauncher --self-test
+      - run: python release.py
+      - name: Check Steam Deck archive
+        if: runner.os == 'Linux'
+        run: |
+          tar -xzf dist/GGLauncher-*-steam-deck.tar.gz -C "$RUNNER_TEMP"
+          test -x "$RUNNER_TEMP/GGLauncher/SteamDeck.sh"
+          test -x "$RUNNER_TEMP/GGLauncher/GGLauncher"
+          sh -n "$RUNNER_TEMP/GGLauncher/SteamDeck.sh"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GGLauncher-${{ matrix.target }}
+          path: |
+            dist/GGLauncher-*-win-x64.zip
+            dist/GGLauncher-*-macos-*.tar.gz
+            dist/GGLauncher-*-linux-x64.tar.gz
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: GGLauncher-steam-deck
+          path: |
+            dist/GGLauncher-*-steam-deck.tar.gz
+            dist/SHA256SUMS.txt
+          if-no-files-found: error

@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[68,69)"
+license="All Rights Reserved"
+clientSideOnly=true
+
+[[mods]]
+modId="ggpad"
+version="1.2.1"
+displayName="GGPad"
+authors="GGPad"
+displayTest="IGNORE_ALL_VERSION"
+description='''Controller support for gameplay and menus. Press F8 in game to configure.
+Управление геймпадом в игре и меню. Нажмите F8 в игре для настройки.'''
+
+[[dependencies.ggpad]]
+modId="forge"
+mandatory=true
+versionRange="[68.0.1,69)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.ggpad]]
+modId="minecraft"
+mandatory=true
+versionRange="[26.4.1]"
+ordering="NONE"
+side="CLIENT"

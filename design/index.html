@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GGLauncher · Интерактивный концепт</title><link rel="icon" href="GGLauncher.svg">
+<style>
+*{box-sizing:border-box}body{--a:#65f4b4;--ink:#f6f7fa;--muted:#a3adb9;--base:#0e1116;--surface:#191d24;--line:#2a3039;margin:0;color:var(--ink);background:var(--base);font:16px "Segoe UI",system-ui,sans-serif;color-scheme:dark}body.light{--ink:#111923;--muted:#4e6170;--base:#f3f6f9;--surface:white;--line:#cad3db;color-scheme:light}
+button,select,input{font:inherit;color:inherit;border:0;background:none;cursor:pointer;border-radius:11px;padding:0}button,.row,nav,header,footer,.brand{display:flex;align-items:center;gap:12px}button{justify-content:center;transition:background .15s,transform .15s;font-weight:600;white-space:nowrap}button:hover{background:#8997af1c}button:active{transform:scale(.97)}:focus-visible{outline:3px solid #27bb99;outline-offset:3px}.ico{width:21px;height:21px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+header,footer{max-width:1640px;margin:auto;padding:0 4.5vw;justify-content:space-between}header{height:94px}.brand{font-size:23px;font-weight:750;letter-spacing:-.9px;gap:10px}.brand img{width:38px}nav{gap:6px}nav button{padding:12px 17px;color:var(--muted);gap:9px;font-size:15px}.active,.selected{color:var(--a);background:color-mix(in srgb,var(--a) 10%,transparent)}.light :is(.active,.selected,.accent){color:#087251}
+.icon{padding:11px;color:var(--muted)}.account{padding:5px 8px;gap:11px}.avatar{width:36px;border-radius:8px}.account .ico{width:16px;color:var(--muted)}.divider{height:22px;width:1px;background:var(--line)}
+main{margin:auto;max-width:1640px;padding:0 4.5vw;min-height:calc(100vh - 174px)}.hero{isolation:isolate;position:relative;overflow:hidden;border-radius:24px;padding:3.7vw;display:flex;align-items:center;height:clamp(350px,calc(100vh - 425px),680px);color:white;background:#102537}
+.hero:before,.hero:after{content:'';position:absolute;inset:0;z-index:-1;background:url(taiga.png) center 48% /cover}.hero:before{filter:var(--fx,none)}.hero:after{background:linear-gradient(90deg,#061321e8,#07162985 34%,transparent 69%),linear-gradient(0deg,#020d1873,transparent 55%);box-shadow:inset 0 0 0 1px #ffffff18;border-radius:inherit}
+.eyebrow{display:flex;gap:10px;align-items:center;text-transform:uppercase;font-weight:700;letter-spacing:2px;color:var(--a);font-size:12px}.dot{background:currentColor;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 5px #54ebaa1e}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(38px,4.2vw,74px);line-height:1.12;letter-spacing:-.045em;margin:16px 0;max-width:73vw;overflow-wrap:anywhere}h2{font-size:26px;letter-spacing:-.65px}.meta{font-weight:500;gap:13px;font-size:17px;color:#e3eaf3}.meta i{height:4px;width:4px;background:#a2abb9;border-radius:50%}
+.actions{margin-top:clamp(26px,4.5vh,60px)}.primary{background:var(--a);color:#082218;padding:14px 24px;font-weight:700}.primary:hover{background:color-mix(in srgb,var(--a),white 23%)}.play{height:60px;font-size:20px;min-width:204px;border-radius:14px}.glass{background:#15212bd1;border:1px solid #ffffff3b;height:60px;width:60px;border-radius:14px;backdrop-filter:blur(16px)}.glass .ico{width:24px;height:24px}.glass:hover{background:#324358}
+.label{justify-content:space-between;margin:32px 0 19px}.label button,.outline{font-size:15px;padding:11px 16px;border:1px solid var(--line);background:var(--surface);gap:8px}.label button:hover,.outline:hover{border-color:var(--muted)}.label .ico{color:var(--a)}.light .label .ico{color:#087251}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.card{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:20px;justify-content:start;gap:17px;text-align:left;min-width:0}.card:hover{background:color-mix(in srgb,var(--surface),var(--muted) 10%)}.card.current{border-color:var(--a);background:color-mix(in srgb,var(--surface),var(--a) 6%)}.light .current{border-color:#087251}.card span{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:18px}.art{width:68px;border-radius:11px}.card small,small{display:block;color:var(--muted);font-weight:400;font-size:14px;margin-top:6px}.card>.ico{margin-left:auto;color:var(--muted)}.current>.ico,.accent{color:var(--a)}
+footer{height:80px;color:var(--muted);font-size:13px}.hint{gap:20px}.hint span{display:flex;align-items:center;gap:7px}kbd{font:600 12px "Segoe UI",sans-serif;border:1px solid var(--line);padding:3px 7px;border-radius:6px;background:var(--surface)}footer button{font-size:13px;color:inherit;font-weight:400;padding:8px;gap:8px}
+dialog{background:var(--surface);border:1px solid var(--line);padding:30px;color:var(--ink);width:min(510px,95vw);border-radius:21px;box-shadow:0 24px 70px #0005}dialog::backdrop{background:#030912ab;backdrop-filter:blur(6px)}.stack{display:grid;gap:18px}.between{justify-content:space-between}dialog p{line-height:1.5;color:var(--muted);font-size:15px}select,input:not([type=color]){width:100%;background:var(--base);padding:12px;border:1px solid var(--line);margin-top:7px}label{font-size:15px;font-weight:600}dialog .outline{padding:13px;flex:1}dialog .selected{border-color:var(--a)}.swatch{width:30px;height:30px;border-radius:50%;border:2px solid #0002}.skin{width:160px;max-width:48%;image-rendering:pixelated}.tag{padding:5px 9px;border-radius:7px;background:var(--base);font-size:13px}.wrap{flex-wrap:wrap}
+@media(max-width:1150px){header,footer,main{padding-inline:3vw}nav button{padding:12px 10px}.art{width:48px}.card{padding:15px;gap:11px}.card span{font-size:16px}.brand{font-size:19px}.cards{gap:12px}.account b,.divider{display:none}}
+@media(max-width:920px){nav button .ico,.card>.ico{display:none}.hero{height:390px}.card{flex-direction:column;text-align:center}.hint{gap:7px}.brand{font-size:0;gap:0}.hero:before{background-position:66% center}}
+@media(max-width:700px){header{flex-wrap:wrap;height:auto;padding-block:12px}.brand{font-size:19px;gap:6px}nav{order:3;justify-content:space-between;width:100%}nav button{font-size:14px;padding:10px 7px}.hero{padding:24px 18px;height:370px;align-items:end;border-radius:16px}.hero:after{background:linear-gradient(0deg,#041323fa,transparent)}.meta{font-size:14px;gap:8px}.play{min-width:130px;flex:1}.glass,.play{height:50px}.glass{width:50px}.cards{grid-template-columns:1fr}.card{flex-direction:row;text-align:left}.card>.ico{display:block}footer{height:auto;padding-block:16px}.hint{display:none}.label{margin-top:22px}h2{font-size:21px}.label button{font-size:14px;padding:10px}dialog{padding:19px}.stack{gap:14px}}
+</style>
+<header><div class="brand"><img src="GGLauncher.svg" alt="">GGLauncher</div><nav></nav><div class="row"><button class="icon" title="Настройки" onclick="settings()" data-i="settings"></button><div class="divider"></div><button class="account" onclick="account()" title="Аккаунт"><span id="avatar"></span><b id="nick">Player · Офлайн</b><span data-i="down"></span></button></div></header>
+<main><section class="hero"><div><div class="eyebrow"><span class="dot"></span>Готово к запуску</div><h1></h1><div class="meta row"></div>
+<div class="row actions"><button class="primary play" onclick="play()" data-i="play">Играть</button><button class="glass" onclick="folder()" title="Папка игры" data-i="folder"></button><button class="glass" title="Параметры сборки" onclick="details()" data-i="tune"></button></div></div></section>
+<div class="row label"><h2>Мои сборки</h2><button onclick="createPack()" data-i="plus">Новая сборка</button></div><div class="cards"></div></main>
+<footer><div class="row hint"><span data-i="pad"></span><span><kbd>←</kbd><kbd>→</kbd> Сборка</span><span><kbd>Enter</kbd> Играть</span><span><kbd>Esc</kbd> Назад</span></div><button onclick="about()" data-i="info">О лаунчере · Концепт 0.1</button></footer>
+<dialog><div class="stack" id="panel"></div></dialog>
+<script>
+const $=s=>document.querySelector(s), dialog=$('dialog'), panel=$('#panel')
+const paths={
+home:'M3 10 12 3 21 10V20Q21 21 20 21H15V14H9V21H4Q3 21 3 20Z',
+cube:'M3 7 12 2 21 7 21 17 12 22 3 17ZM3 7 12 12 21 7M12 12V22',
+mods:'M4 5H9C7 0 16 0 14 5H19V10C24 8 24 17 19 15V20H14C16 15 7 15 9 20H4V15C9 17 9 8 4 10Z',
+skin:'M8 3Q12 10 16 3L22 6 20 12 17 11V21H7V11L4 12 2 6Z',
+settings:'M10 2H14L15 5 17 6 20 6 22 10 20 12 20 14 21 16 19 20 16 19 14 20 13 22H10L9 19 7 18 4 19 2 15 4 13V11L2 9 4 5 7 6 9 5ZM15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 1 1 15.5 12',
+down:'M6 9 12 15 18 9',folder:'M2 7V5Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18ZM3 10H21',
+play:'M5 4Q5 1 8 3L20 10.5Q22 12 20 13.5L8 21Q5 23 5 20Z',
+tune:'M4 7H8M12 7H20M4 17H13M17 17H20M12 7A2 2 0 1 1 8 7A2 2 0 1 1 12 7M17 17A2 2 0 1 1 13 17A2 2 0 1 1 17 17',
+plus:'M12 4V20M4 12H20',ok:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M8 12 11 15 16 9',
+right:'M9 6 15 12 9 18',info:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 11V16M12 7V7.5',
+pad:'M7 6H17Q21 6 22 17Q22 22 16 16H8Q2 22 2 17Q3 6 7 6ZM6 11H10M8 9V13M15 12H15.2M18 10H18.2',close:'M6 6 18 18M6 18 18 6'}
+const icon=k=>'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'" '+(k==='play'?'style="fill:currentColor;stroke:none"':'')+'/></svg>'
+document.querySelectorAll('[data-i]').forEach(x=>x.insertAdjacentHTML('afterbegin',icon(x.dataset.i)))
+const pix=(pattern,colors,cl='art')=>'<svg class="'+cl+'" viewBox="0 0 '+pattern[0].length+' '+pattern.length+'" shape-rendering="crispEdges">'+pattern.map((row,y)=>row.split('').map((i,x)=>i==='.'?'':'<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+colors[i]+'"/>').join('')).join('')+'</svg>'
+const face=['00011000','01111110','01211210','12222221','12322321','12422421','01255210','00111100'], palette=['#14212c','#17605c','#ffbe82','#382839','#ed986f','#ad6449']
+$('#avatar').innerHTML=pix(face,palette,'avatar')
+const blocks=[
+pix(['122112331211','211211211321','334212323213','452333253345','555654355565','655567546655','565575555756','755655765555','556575566565','665557555756','556555676555','757665555657'],['','#91dc53','#72ba45','#50953e','#407634','#995d39','#b57a4d','#72452e']),
+pix(['001100110001','013213311210','124122143211','031121123100','015222216310','012111111310','024111151210','112231111211','101214122100','010131211010','100111110001','011000001100'],['#252140','#453674','#8060d6','#ae87ff','#f2dfff','#d9afff','#6a4fb5']),
+pix(['112212121122','233333333332','341111111143','315555555513','315226622513','315267762513','315267762513','315226622513','315555555513','341111111143','233333333332','121212121121'],['','#575159','#706570','#362f3c','#bab1a5','#af5128','#fd882b','#ffdf77'])]
+let packs=[['Северная тайга','1.21.1','Fabric',['Sodium','Iris','Lithium']],['Край света','1.21.4','Vanilla',[]],['Мастерская','1.20.1','Forge',['Create']]], current=0, offline=true, localNick="Player", ram=4
+const pack=()=>packs[current], esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'), btn=(s,fn,c='outline')=>'<button class="'+c+'" onclick="'+fn+'">'+s+'</button>'
+$('nav').innerHTML=['Главная','Сборки','Моды','Скины'].map((s,i)=>btn(icon(['home','cube','mods','skin'][i])+s,['window.scrollTo(0,0)','library()','mods()','skins()'][i],i?'':'active')).join('')
+function choose(i){
+ current=(i+packs.length)%packs.length;dialog.close()
+ let [name,ver,loader,list]=pack(),n=list.length
+ $('h1').textContent=name
+ $('.meta').innerHTML='Minecraft '+ver+'<i></i>'+loader+(n?'<i></i>'+n+' '+(n===1?'мод':n<5?'мода':'модов'):'')
+ $('.cards').innerHTML=packs.map(([name,v,l],i)=>btn(blocks[i%3]+'<span>'+esc(name)+'<small>'+v+' &nbsp;·&nbsp; '+l+'</small></span>'+icon(i===current?'ok':'right'),'choose('+i+')','card '+(current===i?'current':''))).join('')
+ $('.hero').style.setProperty('--fx',['none','hue-rotate(70deg)','sepia(.55)'][current%3])
+}
+choose(0)
+function show(title,html){
+ panel.innerHTML='<div class="row between"><h2>'+title+'</h2><button class="icon" aria-label="Закрыть" onclick="dialog.close()">'+icon('close')+'</button></div>'+html
+ if(!dialog.open)dialog.showModal()
+ panel.querySelector('button').focus()
+}
+dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+function library(){show('Мои сборки',$('.cards').innerHTML+btn('+ Новая сборка','createPack()','primary'))}
+function createPack(){show('Новая сборка','<label>Название<input id="name" maxlength="24" placeholder="Например, Новая долина"></label><label>Версия Minecraft<select id="ver"><option>1.21.1</option><option>1.20.1</option><option>1.21.4</option></select></label><label>Загрузчик<select id="loader"><option>Vanilla</option><option>Fabric</option><option>Forge</option></select></label><p>Демо создаст сборку до перезагрузки страницы. Файлы игры скачиваться не будут.</p>'+btn('Создать сборку','savePack()','primary'));$('#name').focus()}
+function savePack(){packs.push([$('#name').value.trim()||'Сборка '+(packs.length+1),$('#ver').value,$('#loader').value,[]]);choose(packs.length-1)}
+function folder(){show('Папка игры','<p>В приложении откроется каталог выбранной сборки в файловом менеджере ОС.</p><b>'+esc(pack()[0])+'</b>'+['mods','saves','resourcepacks','logs'].map(s=>'<div class="row">'+icon('folder')+s+'</div>').join(''))}
+function details(){show(esc(pack()[0]),'<p>Minecraft '+pack()[1]+' · '+pack()[2]+' · '+ram+' ГБ памяти</p>'+btn('Моды сборки','mods()')+btn('Папка игры','folder()')+btn('Настройки','settings()'))}
+function play(){show('Запуск игры','<b>'+esc($('#nick').textContent)+'</b><p>'+esc(pack()[0])+' · '+pack()[2]+' '+pack()[1]+'</p><div class="row">'+icon('ok')+' Проверка файлов</div><div class="row">'+icon('ok')+' Подготовка Java</div><p>Это пример экрана запуска. Макет не открывает Minecraft.</p>'+btn('Вернуться','dialog.close()','primary'))}
+const catalog={Fabric:['Sodium','Iris','Lithium','Fabric API','Mod Menu'],Forge:['Create','JEI','Jade'],Vanilla:[]}
+function mods(){
+ let [name,v,l,list]=pack()
+ show('Моды','<p>'+esc(name)+' · '+l+' '+v+'</p>'+(l==='Vanilla'?'<p>Для модов создайте сборку с Forge или Fabric.</p>'+btn('Новая сборка','createPack()','primary'):catalog[l].map((s,i)=>'<div class="row between"><div style="width:48%"><b>'+s+'</b><small>Modrinth</small></div>'+btn(list.includes(s)?'Убрать':'+ Добавить','toggleMod('+i+')',list.includes(s)?'outline':'primary')+'</div>').join('')+'<p>Демонстрационный каталог. Совместимость и зависимости здесь не проверяются.</p>'))
+}
+function toggleMod(i){let [,,l,list]=pack(),s=catalog[l][i];if(list.includes(s))list.splice(list.indexOf(s),1);else list.push(s);choose(current);mods()}
+const colors=['#65f4b4','#81c9ff','#c6a8ff','#ffc475']
+function swatches(fn){return '<div class="row">'+colors.map((c,i)=>'<button aria-label="'+['Мята','Небо','Сирень','Янтарь'][i]+'" style="background:'+c+'" class="swatch" onclick="'+fn+'('+i+')"></button>').join('')+'</div>'}
+function skins(){show('Скины','<div class="row between"><div id="preview" class="skin"></div><div class="stack"><b>Цвет худи</b>'+swatches('dye')+btn('Примерить','wear()','primary')+'</div></div><p>Пример локальной примерки. В полной версии можно будет импортировать PNG и рисовать по пикселям.</p>');drawSkin()}
+function dye(i){palette[1]=colors[i];drawSkin()}
+function drawSkin(){$('#preview').innerHTML=pix(face.map(r=>'....'+r+'....').concat(['1111111221111111','1111011111101111','1111011111101111','1111011111101111','1111011111101111','2222011111102222','2222011111102222','....00000000....','....00000000....','....00000000....','....00000000....','....11111111....']),palette,'skinArt')}
+function wear(){$('#avatar').innerHTML=pix(face,palette,'avatar');dialog.close()}
+function account(){
+ show('Аккаунты',btn(localNick+' · Офлайн','switchUser(true)','outline '+(offline?'selected':''))+'<label>Локальный ник<input id="localNick" maxlength="16" value="'+localNick+'" autocomplete="off" spellcheck="false"></label><p>Офлайн можно играть сразу. Для Realms и серверов с авторизацией нужен вход в Microsoft.</p>'+btn('Ildar · Microsoft','switchUser(false)','outline '+(!offline?'selected':''))+'<small>Демонстрация профилей без реальной авторизации.</small>')
+ const field=$('#localNick')
+ field.oninput=()=>{
+   field.value=field.value.replace(/[^A-Za-z0-9_]/g,'')
+   localNick=field.value||'Player'
+   panel.querySelector('.outline').textContent=localNick+' · Офлайн'
+   if(offline)$('#nick').textContent=localNick+' · Офлайн'
+ }
+ field.onkeydown=e=>{if(e.key==='Enter'){e.stopPropagation();e.preventDefault();switchUser(true)}}
+}
+function switchUser(mode){offline=mode;$('#nick').textContent=mode?localNick+' · Офлайн':'Ildar';dialog.close()}
+function settings(){show('Настройки','<b>Оформление</b><div class="row">'+btn('Тёмное','theme(false)')+btn('Светлое','theme(true)')+'</div><b>Акцентный цвет</b>'+swatches('tint')+'<label>Память Java · <output>'+ram+'</output> ГБ<input type="range" min="2" max="12" value="'+ram+'" oninput="ram=this.value;this.previousElementSibling.textContent=ram"></label><p>Геймпад · Крестовина меняет сборку, A запускает, B закрывает окно. В диалогах используйте клавиатуру или мышь.</p>'+btn('Готово','dialog.close()','primary'))}
+function theme(light){document.body.classList.toggle('light',light)}
+function tint(i){document.body.style.setProperty('--a',colors[i])}
+function about(){show('GGLauncher','<p>Интерактивный концепт · 0.1</p><p>Все данные вымышлены. Изменения действуют до перезагрузки страницы.</p><p>Неофициальный продукт для Minecraft. Mojang и Microsoft не связаны с проектом и не одобряли его.</p>')}
+window.onkeydown=e=>{if(dialog.open||e.altKey||e.ctrlKey||e.metaKey)return
+if(e.key==='ArrowRight'||e.key==='ArrowLeft'){choose(current+(e.key==='ArrowRight'?1:-1));document.activeElement.blur()}
+if(e.key==='Enter'&&document.activeElement===document.body)play()}
+let prev=[]
+function controller(){
+ let g=navigator.getGamepads?.().find(x=>x&&x.mapping==='standard')
+ let now=g?g.buttons.map(b=>b.pressed):[],press=i=>now[i]&&!prev[i]
+ if(document.hasFocus()){if(dialog.open){if(press(1))dialog.close()}else if(press(14))choose(current-1);else if(press(15))choose(current+1);else if(press(0))play()}
+ prev=now;requestAnimationFrame(controller)
+}
+if(navigator.getGamepads)requestAnimationFrame(controller)
+</script></html>
