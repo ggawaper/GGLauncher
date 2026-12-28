@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GGPad для Minecraft Java Edition с Forge. Выберите свою версию игры и скачайте мод для геймпадов Xbox и PlayStation.">
+  <meta name="theme-color" content="#101714">
+  <title>GGPad — управление с геймпада в Minecraft Java Edition</title>
+  <link rel="icon" href="assets/logo.webp" type="image/webp">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="ggpad.css">
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="index.html"><img src="assets/logo.webp" alt="" width="34" height="34">GGLauncher</a>
+      <nav aria-label="Навигация">
+        <a href="#controls">Управление</a>
+        <a href="#install">Установка</a>
+        <a class="github" href="https://github.com/ggawaper/GGPad">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="title">
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow"><span></span>Minecraft Java · Forge · 1.4.0</p>
+          <h1 id="title">GG<em>Pad</em></h1>
+          <p class="intro">Играйте с геймпадом Xbox или PlayStation. Переназначайте кнопки, управляйте инвентарём и пишите в чат с экранной клавиатуры.</p>
+          <div class="picker" hidden>
+            <label for="version">Версия Minecraft</label>
+            <div class="choice">
+              <select id="version">
+              <option value="26.4.1" data-forge="68.0.1" data-info="Одиночный мир, виртуальный геймпад, чат, F3 и открытие выбора режима">26.4.1</option>
+              <option value="26.4" data-forge="67.0.8" data-info="Сборка JAR">26.4</option>
+              <option value="26.3" data-forge="66.1.13" data-info="Главное меню и вызов F3 в тестовом клиенте">26.3</option>
+              <option value="26.2" data-forge="65.1.10" data-info="Сборка JAR">26.2</option>
+              <option value="26.1.2" data-forge="64.1.8" data-info="Главное меню и вызов F3 в тестовом клиенте">26.1.2</option>
+              <option value="26.1.1" data-forge="63.0.2" data-info="Сборка JAR">26.1.1</option>
+              <option value="26.1" data-forge="62.0.9" data-info="Сборка JAR">26.1</option>
+              <option value="1.21.11" data-forge="61.0.8" data-info="Клавиатура, Tab и Enter с OptiFine J9">1.21.11</option>
+              <option value="1.21.10" data-forge="60.1.18" data-info="Запуск тестового клиента">1.21.10</option>
+              <option value="1.21.9" data-forge="59.0.5" data-info="Сборка JAR">1.21.9</option>
+              <option value="1.21.8" data-forge="58.1.26" data-info="Клиент, F3, отрисовка меню и клавиатуры на 20% и 150%">1.21.8</option>
+              <option value="1.21.7" data-forge="57.0.3" data-info="Сборка JAR">1.21.7</option>
+              <option value="1.21.6" data-forge="56.0.9" data-info="Сборка JAR">1.21.6</option>
+              <option value="1.21.5" data-forge="55.1.18" data-info="Сборка JAR">1.21.5</option>
+              <option value="1.21.4" data-forge="54.1.22" data-info="Сборка JAR">1.21.4</option>
+              <option value="1.21.3" data-forge="53.1.16" data-info="Сборка JAR">1.21.3</option>
+              <option value="1.21.1" data-forge="52.1.22" data-info="Клиент, F3, отрисовка меню и клавиатуры на 20% и 150%">1.21.1</option>
+              <option value="1.21" data-forge="51.0.33" data-info="Сборка JAR">1.21</option>
+              <option value="1.20.6" data-forge="50.2.17" data-info="Сборка JAR">1.20.6</option>
+              <option value="1.20.4" data-forge="49.2.13" data-info="Сборка JAR">1.20.4</option>
+              <option value="1.20.3" data-forge="49.0.2" data-info="Сборка JAR">1.20.3</option>
+              <option value="1.20.2" data-forge="48.1.0" data-info="Сборка JAR">1.20.2</option>
+              <option value="1.20.1" data-forge="47.4.32" data-info="Клиент, F3, отрисовка меню и клавиатуры на 20% и 150%">1.20.1</option>
+              <option value="1.20" data-forge="46.0.14" data-info="Сборка JAR">1.20</option>
+              <option value="1.19.4" data-forge="45.4.5" data-info="Сборка JAR">1.19.4</option>
+              <option value="1.19.3" data-forge="44.1.23" data-info="Сборка JAR">1.19.3</option>
+              <option value="1.19.2" data-forge="43.5.2" data-info="Сборка JAR">1.19.2</option>
+              <option value="1.19.1" data-forge="42.0.9" data-info="Сборка JAR">1.19.1</option>
+              <option value="1.19" data-forge="41.1.0" data-info="Сборка JAR">1.19</option>
+              <option value="1.18.2" data-forge="40.3.12" data-info="Сборка JAR">1.18.2</option>
+              <option value="1.18.1" data-forge="39.1.2" data-info="Сборка JAR">1.18.1</option>
+              <option value="1.18" data-forge="38.0.17" data-info="Сборка JAR">1.18</option>
+              <option value="1.17.1" data-forge="37.1.1" data-info="Сборка JAR">1.17.1</option>
+              <option value="1.16.5" data-forge="36.2.42" data-info="Клиент, F3, отрисовка меню и клавиатуры на 20% и 150%">1.16.5</option>
+              <option value="1.16.4" data-forge="35.1.37" data-info="Сборка JAR">1.16.4</option>
+              <option value="1.16.3" data-forge="34.1.42" data-info="Сборка JAR">1.16.3</option>
+              <option value="1.16.2" data-forge="33.0.61" data-info="Сборка JAR">1.16.2</option>
+              <option value="1.16.1" data-forge="32.0.108" data-info="Сборка JAR">1.16.1</option>
+              <option value="1.12.2" data-forge="14.23.5.2864" data-info="Клиент, F3, отрисовка меню и клавиатуры на 20% и 150%">1.12.2</option>
+              </select>
+              <a class="button primary" id="jar" href="https://github.com/ggawaper/GGPad/releases/download/v1.4.0/GGPad-1.4.0-mc26.4.1.jar">Скачать JAR <span aria-hidden="true">↓</span></a>
+            </div>
+            <p class="info" aria-live="polite"></p>
+          </div>
+          <a class="text-link" href="https://github.com/ggawaper/GGPad/blob/v1.4.0/versions.md">Все 39 версий и совместимость ↗</a>
+        </div>
+        <figure class="preview">
+          <img id="shot" src="assets/ggpad-tab.png" alt="Экранная клавиатура с клавишами Tab и Enter" width="854" height="478" fetchpriority="high">
+          <figcaption class="shots" hidden>
+            <button type="button" aria-pressed="true" data-image="tab" data-alt="Экранная клавиатура с клавишами Tab и Enter">Клавиатура</button>
+            <button type="button" aria-pressed="false" data-image="slider" data-alt="Настройки геймпада и ползунок размера клавиатуры">Настройки</button>
+            <button type="button" aria-pressed="false" data-image="mode" data-alt="Выбор одного из четырёх режимов игры">Режим игры</button>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="wrap features" id="controls">
+      <h2>Как играть</h2>
+      <div class="feature-grid">
+        <article class="card"><h3>Настройка по F8</h3><p>Выберите подсказки Xbox, PlayStation или «Авто». Настройте чувствительность стиков и назначьте кнопки.</p></article>
+        <article class="card"><h3>Чат и команды</h3><p>Нажмите крестовину вправо, чтобы открыть чат. Tab дополняет команду, Enter отправляет сообщение. B или ○ скрывает клавиатуру.</p></article>
+        <article class="card"><h3>Размер и положение</h3><p>Нажмите левый стик в поле ввода. Правым стиком перемещайте клавиатуру. Ползунок в настройках меняет масштаб от 20 до 150 %.</p></article>
+        <article class="card"><h3>Быстрые действия</h3><p>В новой раскладке удерживайте Back или Create. Нажмите ← для F3 или → для выбора режима. Нужны права на /gamemode.</p></article>
+      </div>
+    </section>
+    <section class="wrap downloads" id="install">
+      <div class="download-panel">
+        <div>
+          <h2>Установка GGPad</h2>
+          <p>Выберите версию Minecraft и скачайте один JAR. В GGLauncher откройте сборку Forge и выберите «Моды → Импорт JAR». Если GGPad уже установлен, сначала уберите старую версию.</p>
+          <p>При ручной установке положите JAR в папку <code>mods</code> нужной сборки и перезапустите игру. На сервере мод не требуется.</p>
+          <p>Порты для 1.12.2 и версий от 1.16.1 до 1.21.8 экспериментальные. В них используется цифровое движение и упрощённая навигация.</p>
+        </div>
+        <div class="download-links">
+          <a class="button primary" href="index.html#download">Скачать GGLauncher ↓</a>
+          <a class="button secondary" href="https://github.com/ggawaper/GGPad/releases/tag/v1.4.0">Файлы релиза ↗</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer">
+    <a class="text-link" href="index.html">← GGLauncher</a>
+    <p>Неофициальный проект для Minecraft Java Edition. Не связан с Mojang или Microsoft.</p>
+    <a class="text-link" href="https://github.com/ggawaper/GGPad/issues">Сообщить об ошибке ↗</a>
+  </footer>
+  <script>
+    const version = document.querySelector('#version')
+    function selectVersion() {
+      const current = version.selectedOptions[0]
+      const name = 'GGPad-1.4.0-mc' + current.value + '.jar'
+      const download = document.querySelector('#jar')
+      download.href = 'https://github.com/ggawaper/GGPad/releases/download/v1.4.0/' + name
+      download.setAttribute('aria-label', 'Скачать GGPad для Minecraft ' + current.value)
+      const details = current.dataset.info === 'Сборка JAR' ? 'Запуск в игре не проверен' : current.dataset.info
+      document.querySelector('.info').textContent = 'Forge ' + current.dataset.forge + ' · ' + details
+    }
+    version.addEventListener('change', selectVersion)
+    window.addEventListener('pageshow', selectVersion)
+    selectVersion()
+    document.querySelector('.picker').hidden = false
+    const buttons = document.querySelectorAll('.shots button')
+    const shot = document.querySelector('#shot')
+    for (const button of buttons) button.addEventListener('click', () => {
+      shot.src = 'assets/ggpad-' + button.dataset.image + '.png'
+      shot.alt = button.dataset.alt
+      for (const item of buttons) item.setAttribute('aria-pressed', String(item === button))
+    })
+    document.querySelector('.shots').hidden = false
+  </script>
+</body>
+</html>

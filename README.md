@@ -2,7 +2,7 @@
 
 GGLauncher 0.4.2 — настольный лаунчер для Minecraft Java Edition. Создавайте отдельные сборки Vanilla, Fabric и Forge, устанавливайте моды и возвращайтесь к своим мирам из одной библиотеки.
 
-[Сайт](https://ggawaper.github.io/GGLauncher/) · [Скачать для Windows x64](https://github.com/ggawaper/GGLauncher/releases/download/v0.4.2/GGLauncher-0.4.2-win-x64.zip) · [Все выпуски](https://github.com/ggawaper/GGLauncher/releases)
+[Сайт](https://ggawaper.github.io/GGLauncher/) · [Мод GGPad](https://github.com/ggawaper/GGPad) · [Страница мода](https://ggawaper.github.io/GGLauncher/ggpad.html) · [Скачать для Windows x64](https://github.com/ggawaper/GGLauncher/releases/download/v0.4.2/GGLauncher-0.4.2-win-x64.zip) · [Все выпуски](https://github.com/ggawaper/GGLauncher/releases)
 
 ![Главный экран GGLauncher с библиотекой сборок](site/assets/launcher.webp)
 
@@ -34,6 +34,8 @@ GGLauncher 0.4.2 — настольный лаунчер для Minecraft Java E
 При создании сборки Fabric отметьте «Установить Sodium для повышения FPS». Лаунчер выберет первый стабильный Fabric Loader из каталога и скачает моды с Modrinth. Галочка Iris добавляет поддержку шейдеров, сами шейдерпаки устанавливаются отдельно. Для готовой сборки откройте «Моды» → Modrinth → «Sodium + Iris» или «Только Sodium». Если подходящего выпуска Iris нет, можно установить Sodium отдельно.
 
 При создании сборки Forge отметьте «Установить GGPad» или добавьте его позже через «Моды». В лаунчер включены GGPad 1.1.0 для Minecraft 26.4.1 (Forge 68.x от 68.0.1) и GGPad 1.0.0 для Minecraft 1.21.11 (Forge 61.x от 61.0.8). Настройки геймпада в игре открываются по F8. Установка GGPad и OptiFine выбирается независимо.
+
+[GGPad 1.4.0 для 39 версий Minecraft](https://ggawaper.github.io/GGLauncher/ggpad.html) можно установить через «Моды → Импорт JAR». Выберите один файл под свою версию Forge и предварительно уберите старый GGPad. [Исходники мода](https://github.com/ggawaper/GGPad).
 
 GGLauncher — неофициальный лаунчер для Minecraft Java Edition. Проект не связан с Mojang или Microsoft и не одобрен ими.
 

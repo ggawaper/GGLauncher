@@ -99,3 +99,6 @@ h2 { font-size: clamp(30px, 3.4vw, 44px); font-weight: 750; letter-spacing: -.05
   .footer { flex-wrap: wrap; gap: 10px; }
   .footer p { flex-basis: 100%; order: 1; }
 }
+
+@media (max-width: 460px) { .top-inner { gap: 10px; flex-wrap: wrap; padding-block: 12px; } nav { flex-wrap: wrap; } .github { padding: 7px; } }
+@media (max-width: 390px) { nav { width: 100%; justify-content: space-between; } nav a:first-child { display: inline; } }
