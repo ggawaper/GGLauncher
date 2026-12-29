@@ -18,7 +18,7 @@ function mods(note=''){
     ['Modrinth','CurseForge'].map(s=>btn(s,'sourceTab(&quot;'+s+'&quot;)','outline '+(source===s?'selected':''))).join('')+
     '<b>Быстрый доступ</b>'+btn('Импорт JAR','importJar()')+
     (p.loader==='Forge'&&!p.mods.some(m=>m.id==='optifine')?btn('OptiFine','optifine()'):'')+
-    graphicsButtons(p)+(state.ggpadAvailable.includes(p.id)?btn('GGPad','installGGPad()'):'')+
+    graphicsButtons(p)+(state.ggpadAvailable.includes(p.id)?btn('GGPad с GitHub','installGGPad()'):'')+
     '</aside><section class="catalogMain">'+(available?
     '<div class="row"><input id="query" placeholder="Поиск по каталогу" aria-label="Поиск модов" maxlength="100">'+btn('Найти','searchMods()')+'</div>'+
     '<div class="row filters"><select id="category" aria-label="Категория" onchange="searchMods()">'+option('','Все категории')+'</select>'+

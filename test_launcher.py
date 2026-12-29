@@ -24,6 +24,53 @@ class LauncherTest(unittest.TestCase):
         self.assertIn("value", reply)
         return reply["value"]["current"]
 
+    def test_local_skin(self):
+        import game_skin, io
+        from PIL import Image
+        game=self.app._dir(self.app._data["current"])
+        client=self.root/"versions/1.21.1/1.21.1.jar"
+        client.parent.mkdir(parents=True)
+        path="assets/minecraft/textures/entity/player/"
+        with zipfile.ZipFile(client,"w") as jar:
+            jar.writestr(path+"wide/steve.png",b"")
+            jar.writestr(path+"slim/makena.png",b"")
+            jar.writestr("version.json",'{"pack_version":{"resource":34}}')
+        data=io.BytesIO()
+        Image.new("RGBA",(64,64),"green").save(data,"PNG")
+        original=b'lang:ru_ru\r\nresourcePacks:["vanilla","file/mine.zip"]\r\n'
+        options=game/"options.txt"
+        options.write_bytes(original)
+        def apply(png):
+            game_skin.apply(self.root,game,"1.21.1","0"*31+"4",png)
+        apply(data.getvalue())
+        apply(data.getvalue())
+        self.assertEqual(options.read_text().count(game_skin.FILE),1)
+        with zipfile.ZipFile(game/"resourcepacks"/game_skin.FILE) as jar:
+            self.assertIn(path+"slim/makena.png",jar.namelist())
+        apply(None)
+        self.assertEqual(options.read_bytes(),original)
+
+    def test_profile_skin(self):
+        import io,base64,time
+        from PIL import Image
+        buf=io.BytesIO()
+        Image.new("RGBA",(64,64),"red").save(buf,"PNG")
+        args=dict(profile="GG_Test",png=base64.b64encode(buf.getvalue()).decode())
+        with patch("account.requests.post") as post:
+            self.assertIn("error",self.app.call("publishSkin",args))
+            self.app._user=dict(name="GG_Test",access_token="test")
+            self.app._expires=time.monotonic()+300
+            self.app.call("skin",args)
+            post.assert_not_called()
+            post.return_value.status_code=200
+            self.assertIn("value",self.app.call("publishSkin",args))
+            self.assertEqual(post.call_args.kwargs["data"]["variant"],"classic")
+            args["model"]="slim"
+            self.assertIn("value",self.app.call("publishSkin",args))
+            self.assertEqual(post.call_args.kwargs["data"]["variant"],"slim")
+            self.assertEqual(Launcher(self.root)._state()["skinModel"],"slim")
+            self.assertFalse(post.call_args.kwargs["allow_redirects"])
+
     def test_custom_cover(self):
         from PIL import Image
         picture = self.root / "cover.png"
@@ -43,6 +90,36 @@ class LauncherTest(unittest.TestCase):
         self.assertIn("error", restarted.call("settings", prefs))
         self.assertEqual(restarted.call("cover", {})["value"], preview["image"])
 
+    @patch("launcher.VERSION", "0.4.11")
+    @patch("launcher.requests.get")
+    def test_release_check(self, get):
+        from launcher import RELEASES
+        response = get.return_value.__enter__.return_value
+        response.is_redirect = True
+        with self.app._busy:
+            for tag, available in [("v0.4.2",False),("0.4.11",False),("v0.4.12",True),("v0.10.0",True)]:
+                response.headers = {"Location": RELEASES+"/tag/"+tag}
+                self.assertEqual(self.app.call("checkUpdates", {})["value"],
+                                 {"latest":tag.lstrip("v"),"available":available})
+        for location in [RELEASES+"/tag/v1.0.0-beta", "https://example.org/tag/v1.0.0", ""]:
+            response.headers = {"Location":location}
+            self.assertIn("error", self.app.call("checkUpdates", {}))
+        get.side_effect = mods.requests.Timeout()
+        self.assertIn("error", self.app.call("checkUpdates", {}))
+        with patch("launcher.webbrowser.open", return_value=True) as browser:
+            self.app.call("openRelease", {"url":"https://example.org"})
+            browser.assert_called_once_with(RELEASES+"/latest")
+
+    def test_auto_update_preference(self):
+        self.assertTrue(self.app._state()["autoUpdates"])
+        self.app.call("settings",dict(nick="Alex",ram=3,color=2,light=True,autoUpdates=False))
+        self.assertFalse(Launcher(self.root)._state()["autoUpdates"])
+
+    @staticmethod
+    def mock_release(path, release, report, stopped):
+        path.write_bytes((mods.GGPAD_DIR/path.name).read_bytes())
+
+    @patch("mods._download_ggpad", new=mock_release.__func__)
     def test_ggpad(self):
         for mc, valid, low, high in [("26.4.1","68.0.1","68.0.0","69.0.0"),
                                      ("1.21.11","61.0.8","61.0.7","62.0.0")]:
@@ -65,6 +142,102 @@ class LauncherTest(unittest.TestCase):
             self.assertNotIn(pid, added["ggpadAvailable"])
             self.assertTrue(path.exists())
             self.assertIsNone(mods.ggpad_jar(mc,"Fabric",valid))
+
+    @patch("mods._download_ggpad", new=mock_release.__func__)
+    def test_all_ggpad_profiles(self):
+        targets = read(Path(__file__).with_name("GGPad-ports") / "versions.json")
+        self.assertEqual(set(targets), set(mods.GGPAD))
+        for mc, build in targets.items():
+            with self.subTest(mc=mc):
+                save(self.root/"catalog.json", {mc: {"id":mc, "type":"release"}})
+                opts = dict(version=mc, loader="Forge", name="Pad "+mc, build=build)
+                with patch("launcher.loaders", return_value=[build]):
+                    offer = self.app.call("loaders", dict(opts, withGGPad=True))["value"]
+                    self.assertEqual(offer["ggpad"], [build])
+                    state = self.app.call("create", opts)["value"]
+                pid = state["current"]
+                self.assertIn(pid, state["ggpadAvailable"])
+                added = self.app.call("installGGPad", dict(id=pid))["value"]
+                self.assertNotIn(pid, added["ggpadAvailable"])
+                jar = self.app._dir(pid)/"mods"/f"GGPad-1.4.0-mc{mc}.jar"
+                with zipfile.ZipFile(jar) as z:
+                    self.assertIn("dev/ggpad/GGPad.class", z.namelist())
+                    self.assertIn(mc.encode(), z.read("mcmod.info" if mc=="1.12.2" else "META-INF/mods.toml"))
+                self.assertIsNone(mods.ggpad_jar(mc, "Vanilla", build))
+                self.assertIsNone(mods.ggpad_jar(mc, "Forge", build+".0"))
+        self.assertIsNone(mods.ggpad_jar("1.12.2", "Forge", "14.23.5.2858"))
+        self.assertIsNone(mods.ggpad_jar("1.21.2", "Forge", "52.1.22"))
+
+    def test_optifine_ggpad_exceptions(self):
+        for mc, build in mods.GGPAD_OPTIFINE.items():
+            with self.subTest(mc=mc):
+                self.assertIsNotNone(mods.ggpad_jar(mc, "Forge", build))
+                self.assertIsNone(mods.ggpad_jar(mc, "Fabric", build))
+                self.assertIsNone(mods.ggpad_jar(mc, "Forge", build+".0"))
+        self.assertIsNone(mods.ggpad_jar("1.16.5", "Forge", "36.1.1"))
+
+    def test_legacy_forge_client(self):
+        ver, build = "1.12.2", "14.23.5.2847"
+        coord = f"net.minecraftforge:forge:{ver}-{build}"
+        profile = dict(inheritsFrom=ver, libraries=[
+            dict(name=coord), dict(name="server", clientreq=False),
+            dict(name="org.scala-lang:scala-library:2.11.1", checksums=["abc"])])
+        setup = dict(install=dict(path=coord), versionInfo=profile)
+        with zipfile.ZipFile(self.root/"installer.jar", "w") as archive:
+            archive.writestr(f"forge-{ver}-{build}-universal.jar", b"universal")
+            installer = Install(self.root)
+            with self.assertRaises(ValueError):
+                installer.legacy_forge(archive, setup, ver, "14.23.5.2846")
+            result = installer.legacy_forge(archive, setup, ver, build)
+        forge, scala = result["libraries"]
+        path = self.root/"libraries"/forge["downloads"]["artifact"]["path"]
+        self.assertEqual(path.read_bytes(), b"universal")
+        self.assertEqual(scala["sha1"], "abc")
+
+    def test_forge_ignores_inherited_vanilla_module(self):
+        args = ["java", "-DignoreList=forge-,1.20.1-forge-47.4.32.jar"]
+        profile = dict(installed="1.20.1-forge-47.4.32", version="1.20.1")
+        prefs = dict(java=__file__, nick="Test", uuid="0"*32, ram=2)
+        with patch("engine.command.get_minecraft_command", return_value=args):
+            command = launch_args(self.root, self.root, profile, prefs)
+        self.assertEqual(command[1].split(",")[-1], "1.20.1.jar")
+
+    @patch("mods.time.sleep")
+    def test_ggpad_retry(self, sleep):
+        pack = dict(version="1.16.5", loader="Forge", build="36.1.0", mods=[])
+        def download(path, *args):
+            if not path.exists():
+                path.write_bytes(b"partial")
+                raise mods.requests.Timeout()
+            self.mock_release(path, *args)
+        with patch("mods._download_ggpad", side_effect=download) as fetch:
+            mods.install_ggpad(self.root, pack, self.app._report, lambda:False)
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(pack["mods"][0]["id"], "ggpad")
+
+    def test_ggpad_integrity(self):
+        pack = dict(version="1.21.11", loader="Forge", build="61.0.8", mods=[])
+        with patch("mods._download_ggpad", side_effect=lambda path,*a: path.write_bytes(b"bad")):
+            with self.assertRaisesRegex(ValueError, "сумма"):
+                mods.install_ggpad(self.root, pack, self.app._report, lambda:False)
+        with self.assertRaises(InterruptedError):
+            mods.install_ggpad(self.root, pack, self.app._report, lambda:True)
+        self.assertFalse(pack["mods"])
+        self.assertFalse((self.root/"mods").exists())
+
+    def test_optifine_catalog(self):
+        page = "".join(f"adloadx?f={name}.jar<td class='colForge'>{build}</td></tr>" for name,build in [
+            ("OptiFine_1.12.2_HD_U_G5", "Forge #2847"),
+            ("OptiFine_1.18.1_HD_U_H5", "Forge #39.1.0"),
+            ("preview_OptiFine_1.21.8_HD_U_J6_pre16", "Forge 58.1.0"),
+            ("OptiFine_1.21.8_HD_U_J6", "NeoForge #119"),
+            ("OptiFine_1.21.8_HD_U_J5", "Forge N/A")])
+        with patch.object(mods,"_opt_catalog",(0,{})), patch("mods.request") as get, patch("mods.loaders",return_value=["14.23.5.2847","14.23.5.2859"]):
+            get.return_value.text=page
+            self.assertEqual(list(mods.optifine_versions("1.12.2")), ["14.23.5.2847"])
+            self.assertEqual(list(mods.optifine_versions("1.18.1")), ["39.1.0"])
+            self.assertFalse(mods.optifine_versions("1.21.8"))
+            self.assertEqual(mods.optifine_versions("1.21.8", True), {"58.1.0":"preview_OptiFine_1.21.8_HD_U_J6_pre16.jar"})
 
     def test_auto_optifine(self):
         from io import BytesIO

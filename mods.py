@@ -1,4 +1,5 @@
 """Modrinth downloads. Resolve required dependencies before touching the instance."""
+import requests
 import json
 import html
 import time
@@ -9,42 +10,56 @@ import re
 from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
 from zipfile import is_zipfile
-from engine import MODRINTH, request, safe, digest, Install
+from engine import loaders, MODRINTH, request, safe, digest, Install
 
 
 OPT_SITE = "https://optifine.net/"
 _opt_catalog = (0, {})
 
 
-def optifine_versions(version):
+def optifine_versions(version, preview=False):
     global _opt_catalog
     expires, catalog = _opt_catalog
     if time.monotonic() >= expires:
-        page = request(OPT_SITE+"downloads", allow_redirects=False).text
+        page = html.unescape(request(OPT_SITE+"downloads", allow_redirects=False).text)
         catalog = {}
         for row in re.split(r"</tr\s*>", page, flags=re.I):
-            jar = re.search(r"adloadx\?f=(OptiFine_([\d.]+)_HD_U_[A-Za-z0-9]+\.jar)\b", row)
-            forge = re.search(r"""class=['"]colForge['"]>\s*Forge\s+([\d.]+)\s*<""", row)
+            jar = re.search(r"adloadx\?f=((?:preview_)?OptiFine_([\d.]+)_HD_U_\w+\.jar)\b", row)
+            forge = re.search(r"""class=['"]colForge['"][^>]*>\s*Forge\s*#?\s*(\d+(?:\.\d+)*)\s*<""", row, re.I)
             if jar and forge:
-                catalog.setdefault(jar[2], {}).setdefault(forge[1], jar[1])
+                catalog.setdefault(jar[2], []).append((forge[1], jar[1]))
         if not catalog:
             raise ValueError("Не удалось прочитать каталог OptiFine. Повторите позже.")
         _opt_catalog = time.monotonic()+600, catalog
-    return catalog.get(version, {})
+    result = {}
+    builds = None
+    for build, name in sorted(catalog.get(version, []), key=lambda row: row[1].startswith("preview_")):
+        if not preview and name.startswith("preview_"):
+            continue
+        if "." not in build:
+            # Older pages only publish the final Forge build number.
+            if builds is None:
+                builds = loaders(version, "Forge")
+            matches = [b for b in builds if b.endswith("."+build)]
+            if len(matches) != 1:
+                continue
+            build = matches[0]
+        result.setdefault(build, name)
+    return result
 
 
-def install_optifine(game, pack, report, stopped):
+def install_optifine(game, pack, report, stopped, preview=False):
     if pack["loader"] != "Forge":
         raise ValueError("Для OptiFine нужен Forge")
     if any(m["id"] == "optifine" for m in pack["mods"]) or any(
-            p.name.lower().startswith("optifine_") for p in (game/"mods").glob("*.jar")):
+            p.name.lower().startswith(("optifine_", "preview_optifine_")) for p in (game/"mods").glob("*.jar")):
         raise ValueError("OptiFine уже установлен")
     report("Проверяем совместимость OptiFine")
-    versions = optifine_versions(pack["version"])
+    versions = optifine_versions(pack["version"], preview)
     name = versions.get(pack["build"])
     if not name:
         hint = " Поддерживается Forge " + ", ".join(versions) if versions else ""
-        raise ValueError("Для этой сборки нет стабильного OptiFine с подтверждённой совместимостью."+hint)
+        raise ValueError("Для этой сборки нет OptiFine с подтверждённой совместимостью."+hint)
     if stopped():
         raise InterruptedError("Установка отменена")
     mirror = OPT_SITE+"adloadx?f="+name
@@ -71,32 +86,98 @@ def install_optifine(game, pack, report, stopped):
         import_jar(game, pack, path, optifine=True)
 
 
-# Minecraft version -> (minimum Forge in the same major series, bundled mod version)
-GGPAD = {"26.4.1": ((68, 0, 1), "1.1.0"), "1.21.11": ((61, 0, 8), "1.0.0")}
+# Minecraft version -> (minimum Forge in the same major series, GitHub release)
+GGPAD_DIR = Path(__file__).parent / "bundled" / "ggpad"
+GGPAD_HASHES = json.loads((GGPAD_DIR / "sha256.json").read_bytes())
+GGPAD = {
+    game: (tuple(map(int, minimum.split("."))), release)
+    for game, (minimum, release) in json.loads(
+        (GGPAD_DIR / "compatibility.json").read_text(encoding="utf-8")
+    ).items()
+}
+
+
+# Additional exact Forge builds for GGPad 1.4.0 with OptiFine. Keep the
+# general minimum intact: intermediate builds have not been verified.
+GGPAD_OPTIFINE = {
+    "1.12.2": "14.23.5.2847", "1.16.5": "36.1.0", "1.20.6": "50.1.19",
+    "1.21.3": "53.0.25", "1.21.4": "54.1.0", "1.21.8": "58.1.0",
+    "1.21.10": "60.1.0",
+}
 
 
 def ggpad_jar(version, loader, build):
-    if loader != "Forge" or version not in GGPAD or not re.fullmatch(r"\d+\.\d+\.\d+", build):
+    if loader != "Forge" or version not in GGPAD or not isinstance(build, str):
         return None
     minimum, release = GGPAD[version]
-    forge = tuple(map(int, build.split(".")))
-    if forge[0] != minimum[0] or forge < minimum:
+    parts = build.split(".")
+    if len(parts) != len(minimum) or not all(re.fullmatch(r"[0-9]{1,6}", n) for n in parts):
         return None
-    path = Path(__file__).parent/"bundled"/"ggpad"/f"GGPad-{release}-mc{version}.jar"
-    return path if path.is_file() else None
+    forge = tuple(map(int, parts))
+    extra = release == "1.4.0" and GGPAD_OPTIFINE.get(version) == build
+    if forge[0] != minimum[0] or (forge < minimum and not extra):
+        return None
+    path = GGPAD_DIR / f"GGPad-{release}-mc{version}.jar"
+    return path if path.name in GGPAD_HASHES else None
 
 
-def has_ggpad(pack):
-    return any(m["id"] == "ggpad" or m["name"].lower().startswith("ggpad-") for m in pack["mods"])
+def has_ggpad(pack, game=None):
+    if any(m["id"] == "ggpad" or m["name"].lower().startswith("ggpad-") for m in pack["mods"]):
+        return True
+    return game is not None and any(p.name.lower().startswith("ggpad-") for p in (game/"mods").glob("*.jar"))
 
 
-def install_ggpad(game, pack):
+def _download_ggpad(path, release, report, stopped):
+    url = f"https://github.com/ggawaper/GGPad/releases/download/v{release}/{path.name}"
+    report("Скачиваем с GitHub " + path.name)
+    with requests.Session() as session:
+        for attempt in range(2):
+            if stopped():
+                raise InterruptedError("Установка отменена")
+            with session.get(url, stream=True, timeout=(12, 45), allow_redirects=False) as response:
+                if response.is_redirect and attempt == 0:
+                    url = response.headers["Location"]
+                    if urlparse(url).scheme != "https" or urlparse(url).hostname != "release-assets.githubusercontent.com":
+                        raise ValueError("Неизвестный адрес загрузки GGPad")
+                    continue
+                if response.status_code != 200:
+                    raise ValueError(f"GitHub не предоставил GGPad (HTTP {response.status_code})")
+                total = int(response.headers.get("Content-Length", 0))
+                with path.open("wb") as out:
+                    for block in response.iter_content(65536):
+                        if stopped():
+                            raise InterruptedError("Установка отменена")
+                        if out.tell()+len(block) > 16*1024*1024:
+                            raise ValueError("Превышен допустимый размер GGPad")
+                        out.write(block)
+                        report("GitHub · " + path.name, out.tell(), total)
+                return
+
+
+def install_ggpad(game, pack, report, stopped):
     jar = ggpad_jar(pack["version"], pack["loader"], pack["build"])
     if not jar:
         raise ValueError("Для этой версии Minecraft и Forge нет совместимого GGPad")
-    if has_ggpad(pack) or any(p.name.lower().startswith("ggpad-") for p in (game/"mods").glob("*.jar")):
+    if has_ggpad(pack, game):
         raise ValueError("GGPad уже есть в сборке. Сначала уберите предыдущую версию.")
-    import_jar(game, pack, jar)
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp)/jar.name
+        for attempt in range(3):
+            try:
+                _download_ggpad(path, GGPAD[pack["version"]][1], report, stopped)
+                break
+            except (requests.Timeout, requests.ConnectionError, requests.exceptions.ChunkedEncodingError):
+                if stopped():
+                    raise InterruptedError("Установка отменена")
+                if attempt == 2:
+                    raise
+                report("Нет ответа от GitHub. Повторяем загрузку GGPad…")
+                time.sleep(attempt+1)
+        if stopped():
+            raise InterruptedError("Установка отменена")
+        if digest(path, "sha256") != GGPAD_HASHES[jar.name]:
+            raise ValueError("Контрольная сумма GGPad не совпадает с выпуском GitHub")
+        import_jar(game, pack, path)
     pack["mods"][-1].update(id="ggpad", version=GGPAD[pack["version"]][1])
 
 
@@ -326,7 +407,7 @@ def import_jar(game,pack,path,optifine=False):
         opt=any(n.lower().endswith("optifine/optifinetransformationservice.class") or
                 n=="optifine/Installer.class" for n in names)
         if optifine or opt:
-            if not opt or pack["loader"]!="Forge" or not path.name.lower().startswith("optifine_"+pack["version"].lower()+"_"):
+            if not opt or pack["loader"]!="Forge" or not path.name.lower().removeprefix("preview_").startswith("optifine_"+pack["version"].lower()+"_"):
                 raise ValueError("Выберите оригинальный OptiFine для Forge "+pack["version"])
             if any(m["id"]=="optifine" for m in pack["mods"]):
                 raise ValueError("Сначала уберите предыдущий OptiFine")

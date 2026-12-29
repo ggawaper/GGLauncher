@@ -12,7 +12,7 @@ def main():
     os.chdir(root)
     args = ["--clean", "--noconfirm", "--name", "GGLauncher", "--specpath", "build",
             "--add-data", f"{root / 'ui'}:ui",
-            "--add-data", f"{root / 'bundled' / 'ggpad'}:bundled/ggpad",
+            "--add-data", f"{root / 'bundled' / 'ggpad' / '*.json'}:bundled/ggpad",
             "--collect-data", "minecraft_launcher_lib", "--collect-all", "webview"]
     if sys.platform == "win32":
         args += ["--onefile", "--windowed", "--icon", str(root / "ui/GGLauncher.ico")]

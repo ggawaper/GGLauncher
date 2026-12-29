@@ -17,16 +17,32 @@ from filelock import FileLock, Timeout
 from PIL import Image
 
 import account
+import game_skin
 import appearance
 import mods
 import mod_catalog
 from transfers import Transfers
 import item_icons
-from zipfile import ZipFile
+from zipfile import ZipFile, BadZipFile
 from engine import VERSION, Install, catalog, launch_args, loaders, read, save, safe
 
 APP = Path(__file__).resolve().parent
 PAGE = (APP/"ui"/"index.html").as_uri()
+RELEASES = "https://github.com/ggawaper/GGLauncher/releases"
+
+
+def check_updates():
+    # GitHub resolves /latest to a stable release without using the REST API quota.
+    with requests.get(RELEASES + "/latest", allow_redirects=False, stream=True,
+                      headers={"User-Agent": "GGLauncher/" + VERSION}, timeout=(5, 10)) as response:
+        response.raise_for_status()
+        match = re.fullmatch(re.escape(RELEASES) + r"/tag/v?([0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9})",
+                             response.headers.get("Location", ""))
+        if not response.is_redirect or not match:
+            raise ValueError("Не удалось определить стабильную версию GGLauncher на GitHub.")
+        latest = match[1]
+        available = tuple(map(int, latest.split("."))) > tuple(map(int, VERSION.split(".")))
+        return dict(latest=latest, available=available)
 
 
 def xinput_detector():
@@ -56,6 +72,40 @@ def default_root():
         return Path.home() / "Library/Application Support/GGLauncher"
     xdg_data = Path(os.environ.get("XDG_DATA_HOME", ""))
     return (xdg_data if xdg_data.is_absolute() else Path.home()/".local/share") / "GGLauncher"
+
+
+def standard_skins(root, download, stop):
+    base="assets/minecraft/textures/entity/"
+    paths={f"player/{shape}/{name}.png":(model,name)
+           for shape,model in (("wide","classic"),("slim","slim")) for name in game_skin.NAMES}
+    paths.update({"steve.png":("classic","steve"),"alex.png":("slim","alex")})
+    result={"classic":{},"slim":{}}
+    def clients():
+        for folder in (root, minecraft_folder()):
+            local = (p for p in (folder/"versions").glob("*/*.jar")
+                     if re.fullmatch(r"\d+(?:\.\d+)+",p.stem))
+            yield from sorted(local,key=lambda p:tuple(map(int,p.stem.split("."))),reverse=True)
+        if download:
+            yield item_icons.resources(root,True,stop)[0]
+    for path in clients():
+        try:
+            with ZipFile(path) as jar:
+                for suffix,(model,name) in paths.items():
+                    key=base+suffix
+                    if name in result[model]:
+                        continue
+                    if key not in jar.NameToInfo or jar.getinfo(key).file_size>100000:
+                        continue
+                    raw=jar.read(key)
+                    with Image.open(io.BytesIO(raw)) as im:
+                        if im.format=="PNG" and im.size==(64,64):
+                            im.verify()
+                            result[model][name]=base64.b64encode(raw).decode("ascii")
+                if all(len(group)==len(game_skin.NAMES) for group in result.values()):
+                    break
+        except (OSError,ValueError,BadZipFile):
+            continue
+    return result
 
 
 def minecraft_folder():
@@ -116,6 +166,7 @@ class Launcher:
                                   color=0, java="", packs=[], current="", client=""))
         self._data = read(self._file)
         self._data.setdefault("padMode", "auto")
+        self._data.setdefault("autoUpdates", True)
         default_appearance = {**appearance.DEFAULTS, "theme": "light" if self._data["light"] else "dark"}
         self._data["appearance"] = appearance.normalize(self._data.get("appearance"), default_appearance)
         self._selected_cover = None
@@ -147,8 +198,9 @@ class Launcher:
 
     def _state(self):
         return dict(**self._data, account=self._user["name"] if self._user else "",
-                    ggpadAvailable=[p["id"] for p in self._data["packs"] if not mods.has_ggpad(p)
-                                    and mods.ggpad_jar(p["version"], p["loader"], p["build"])],
+                    ggpadAvailable=[p["id"] for p in self._data["packs"]
+                                    if mods.ggpad_jar(p["version"], p["loader"], p["build"])
+                                    and not mods.has_ggpad(p, self._dir(p["id"]))],
                     curseEnabled=bool(os.environ.get("CURSEFORGE_API_KEY")),
                     historyWarning=self._transfers.warning,
                     root=str(self._root), version=VERSION,
@@ -171,13 +223,7 @@ class Launcher:
     def cancel(self):
         self._stop.set()
 
-    def _start(self, pid):
-        if self._game:
-            raise ValueError("Игра уже запущена")
-        pack = self._pack(pid)
-        game = self._dir(pid)
-        if not pack["installed"] or not game.is_dir():
-            raise ValueError("Сначала установите сборку")
+    def _refresh_user(self):
         if self._user and time.monotonic() > self._expires:
             self._report("Обновление входа")
             try:
@@ -186,7 +232,18 @@ class Launcher:
                 self._expires = time.monotonic()+3000
             except Exception:
                 raise ValueError("Сессия истекла. Войдите в Microsoft ещё раз.") from None
+
+    def _start(self, pid):
+        if self._game:
+            raise ValueError("Игра уже запущена")
+        pack = self._pack(pid)
+        game = self._dir(pid)
+        if not pack["installed"] or not game.is_dir():
+            raise ValueError("Сначала установите сборку")
+        self._refresh_user()
         args = launch_args(self._root, game, pack, self._data, self._user)
+        png = self._skin.read_bytes() if not self._user and self._skin.is_file() else None
+        game_skin.apply(self._root,game,pack["version"],self._data["uuid"],png,self._data.get("skinModel","classic"))
         log = game/"launcher.log"
         token = self._user["access_token"].encode() if self._user else None
         proc = subprocess.Popen(args, cwd=game, stdin=subprocess.DEVNULL,
@@ -242,7 +299,8 @@ class Launcher:
         if cover and cover != old_look["background"]:
             save(self._cover_path(cover), self._selected_cover[1])
         self._data.update(nick=nick, ram=ram, color=color, light=look["theme"] == "light",
-                          padMode=mode, java=java, appearance=look)
+                          padMode=mode, java=java, appearance=look,
+                          autoUpdates=bool(args.get("autoUpdates", self._data["autoUpdates"])))
 
     def _cover_path(self, cover):
         return safe(self._root, f"covers/{cover}.jpg")
@@ -285,6 +343,8 @@ class Launcher:
                 url="https://modrinth.com/mod/"+project
             webbrowser.open(url)
             return True
+        if action == "standardSkins":
+            return standard_skins(self._root,args.get("download",False),self._stop.is_set)
         if action == "itemIcons":
             download = args.get("download", False)
             if not self._icons:
@@ -305,7 +365,8 @@ class Launcher:
         if action == "versions":
             return [[v["id"], v["type"]] for v in catalog(self._root, args.get("refresh")).values()]
         if action == "optVersions":
-            return list(mods.optifine_versions(args["version"]))
+            versions = mods.optifine_versions(args["version"], args.get("preview", False))
+            return versions if args.get("details") else list(versions)
         if action == "loaders":
             if args["version"] not in catalog(self._root):
                 raise ValueError("Неизвестная версия")
@@ -334,7 +395,7 @@ class Launcher:
             new_pack["icon"] = self._icon(args.get("icon"))
             if args.get("ggpad"):
                 self._transfers.begin("create",new_pack,None)
-                mods.install_ggpad(game, new_pack)
+                mods.install_ggpad(game, new_pack, self._report, self._stop.is_set)
             else:
                 game.mkdir(parents=True)
             self._data["packs"].append(new_pack)
@@ -381,10 +442,10 @@ class Launcher:
             mods.install_graphics(game, pack, args.get("iris",True), self._report, self._stop.is_set)
             self._plans.pop(pid,None)
         elif action == "installOptiFine":
-            mods.install_optifine(game, pack, self._report, self._stop.is_set)
+            mods.install_optifine(game, pack, self._report, self._stop.is_set, args.get("preview", False))
             self._plans.pop(pid, None)
         elif action == "installGGPad":
-            mods.install_ggpad(game, pack)
+            mods.install_ggpad(game, pack, self._report, self._stop.is_set)
             self._plans.pop(pid, None)
         elif action == "importJar":
             paths=webview.windows[0].create_file_dialog(webview.FileDialog.OPEN,
@@ -426,7 +487,10 @@ class Launcher:
             return ""
         elif action in ("login", "offline"):
             self._identity(action, args)
-        elif action == "skin":
+        elif action in ("skin","publishSkin"):
+            model=args.get("model","classic")
+            if model not in ("classic","slim"):
+                raise ValueError("Неизвестная модель скина")
             if len(args["png"]) > 100000:
                 raise ValueError("Слишком большой файл")
             image = Image.open(io.BytesIO(base64.b64decode(args["png"], validate=True)))
@@ -434,7 +498,15 @@ class Launcher:
                 raise ValueError("Нужен PNG размером 64 × 64")
             buf = io.BytesIO()
             image.convert("RGBA").save(buf, "PNG")
+            if action=="publishSkin":
+                if not self._user or self._user["name"]!=args.get("profile"):
+                    raise ValueError("Сначала войдите в нужный профиль Microsoft")
+                self._refresh_user()
+                account.upload_skin(self._user["access_token"],buf.getvalue(),model)
             save(self._skin, buf.getvalue())
+            self._data["skinModel"]=model
+            name=args.get("character","")
+            self._data["skinCharacter"]=name if name in game_skin.NAMES else ""
         elif action == "export":
             paths = webview.windows[0].create_file_dialog(webview.FileDialog.SAVE,
                          save_filename="skin.png", file_types=("PNG (*.png)",))
@@ -465,8 +537,14 @@ class Launcher:
     def call(self, action, args):
         if webview.windows and unquote(webview.windows[0].get_current_url() or "") != unquote(PAGE):
             return {"error": "Операция доступна только в окне GGLauncher"}
-        if action in ("browse","releases","history"):
+        if action in ("browse","releases","history","checkUpdates","openRelease"):
             try:
+                if action == "checkUpdates":
+                    return {"value": check_updates()}
+                if action == "openRelease":
+                    if not webbrowser.open(RELEASES + "/latest"):
+                        raise ValueError("Не удалось открыть GitHub в браузере.")
+                    return {"value": True}
                 if action=="history":
                     return {"value":self._transfers.history}
                 pack=self._pack(args["id"])
@@ -519,6 +597,7 @@ def main(test=None, steam_deck=False):
         check = None
         if test is not None:
             from desktop_test import exercise
+            api._data["autoUpdates"] = False
             api._detect_pad = lambda: False
             check = lambda: exercise(window, root)
         renderer = {"win32": "edgechromium", "linux": "qt"}.get(sys.platform)

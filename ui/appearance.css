@@ -129,6 +129,8 @@ dialog[data-screen=settings]::backdrop { background: #080b1038; }
 header, footer, footer .hint { flex-wrap: wrap; }
 header, footer { min-height: var(--head); height: auto; padding-block: 8px; }
 footer { min-height: var(--foot); }
+#version.releaseAvailable { background:var(--a); color:var(--on-accent); padding:5px 10px; border-radius:8px; font-weight:700; }
+#updateStatus + .row { flex-wrap:wrap; margin-top:10px; }
 nav { flex-wrap: wrap; }
 header, footer, .preferences .themes, .preferences .outline {
   font-family: system-ui, sans-serif;
@@ -170,4 +172,37 @@ header, footer, .preferences .themes, .preferences .outline {
 @media (max-width: 620px) {
   .preferences { grid-template-columns: minmax(0, 1fr); }
   .preferences .themes .outline { min-width: 0; }
+}
+dialog[data-screen=skin]{width:min(1150px,96vw);padding:22px}
+.skinGrid{grid-template-columns:repeat(2,minmax(0,1fr)) 165px;gap:18px;align-items:center}
+.skinGrid h3{display:flex;align-items:center;justify-content:space-between;font-size:16px;margin-bottom:12px}
+.skinGrid h3 small{font-size:12px}
+.skinGrid .tools{gap:9px}
+.skinGrid .tools button{padding:10px 8px}
+.tools label{display:flex;align-items:center;justify-content:space-between}
+.tools input[type=color]{height:32px;width:45px}
+.stage,#paint{border-radius:var(--panel-radius);overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.stage{position:relative;aspect-ratio:1;background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--a) 12%,var(--base)),var(--base) 74%)}
+#model{display:block;width:100%;height:90%;object-fit:contain;touch-action:none;cursor:grab}
+#model:active{cursor:grabbing}
+#model:focus-visible{outline-offset:-3px}
+.modelTools{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
+.modelTools button.outline{flex:none;background:var(--surface);font-size:13px;min-width:32px;padding:5px 10px}
+@media(max-height:700px){dialog[data-screen=skin]{padding:14px;max-width:min(96vw,calc(166vh - 60px))}.skinGrid .tools{gap:6px}.skinGrid .tools button{padding:7px}.skinGrid h3{margin-bottom:6px}.skinGrid{gap:12px}}
+#openGallery{margin-left:auto;padding:10px 14px}
+#panel:has(#skinGallery)>:not(#skinGallery){display:none}
+dialog[data-screen=skin]:has(#skinGallery){width:min(870px,95vw);padding:20px}
+#skinGallery .outline{padding:10px 18px}
+#characters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+#characters button,.shapeSelect button{border:1px solid var(--line);font-size:13px;background:var(--base);gap:7px;padding:8px 3px}
+#characters button{position:relative;font-size:17px;justify-content:flex-start;gap:0;padding:0 12px 0 0;background:radial-gradient(ellipse at 24% 45%,color-mix(in srgb,var(--a) 10%,var(--base)),var(--base) 82%)}
+#characters canvas{width:53%;height:clamp(115px,calc((90vh - 150px)/3),200px);object-fit:contain;pointer-events:none}
+#characters button:hover,.shapeSelect button:hover{border-color:var(--muted)}
+#characters [aria-pressed=true],.shapeSelect [aria-pressed=true]{color:var(--mark);border-color:var(--mark);background:color-mix(in srgb,var(--mark) 10%,var(--surface))}
+#characters [aria-pressed=true]:after{content:'✓';position:absolute;top:10px;right:13px}
+.shapeSelect{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+dialog[data-screen=skin]{width:min(1150px,96vw,calc(200vh - 336px))}
+dialog[data-screen=skin] #panel{gap:12px}
+@media(max-width:1020px),(max-height:680px){
+ dialog[data-screen=skin] #panel{gap:9px}
 }

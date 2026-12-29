@@ -19,7 +19,7 @@ from minecraft_launcher_lib import command, runtime, natives
 from minecraft_launcher_lib._helper import get_library_path, parse_rule_list
 from minecraft_launcher_lib.mod_loader._forge import Forge
 
-VERSION = "0.4.2"
+VERSION = "0.4.12"
 MOJANG = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 FABRIC = "https://meta.fabricmc.net/v2/versions/loader/"
 FORGE = "https://maven.minecraftforge.net/net/minecraftforge/forge/"
@@ -290,10 +290,14 @@ class Install:
             installer = safe(self.root, "installers/"+name+".jar")
             self.download(installer, {"url": url, "sha1": request(url+".sha1").text.strip().split()[0]})
             with TemporaryDirectory() as temp, ZipFile(installer) as z:
-                if "version.json" not in z.namelist():
-                    raise ValueError("Автоматически поддерживается только современный установщик Forge")
-                profile = json.loads(z.read("version.json"))
                 setup = json.loads(z.read("install_profile.json"))
+                if "version.json" in z.namelist():
+                    profile = json.loads(z.read("version.json"))
+                elif (ver, lv) == ("1.12.2", "14.23.5.2847"):
+                    profile = self.legacy_forge(z, setup, ver, lv)
+                    setup = {"libraries": []}
+                else:
+                    raise ValueError("Неподдерживаемый формат установщика Forge")
                 for rel in z.namelist():
                     if rel.startswith("maven/") and rel.endswith(".jar"):
                         save(safe(self.root/"libraries", rel[6:]), z.read(rel))
@@ -310,6 +314,23 @@ class Install:
         save(safe(self.root, f"versions/{name}/{name}.json"), profile)
         return name
 
+    def legacy_forge(self, archive, setup, version, build):
+        # Older installers embed the universal JAR instead of running processors.
+        coordinate = f"net.minecraftforge:forge:{version}-{build}"
+        profile = setup["versionInfo"]
+        if setup["install"]["path"] != coordinate or profile["inheritsFrom"] != version:
+            raise ValueError("Версия установщика Forge не совпадает с выбранной")
+        dest = safe(self.root/"libraries", Path(get_library_path(coordinate, self.root)))
+        save(dest, archive.read(f"forge-{version}-{build}-universal.jar"))
+        profile["libraries"] = [lib for lib in profile["libraries"] if lib.get("clientreq", True)]
+        for lib in profile["libraries"]:
+            if lib["name"].startswith("org.scala-lang:") and lib.get("checksums"):
+                lib["sha1"] = lib["checksums"][0]
+            if lib["name"] == coordinate:
+                lib["downloads"] = {"artifact": {"url": "", "path": dest.relative_to(
+                    self.root/"libraries").as_posix(), "sha1": digest(dest)}}
+        return profile
+
 
 def launch_args(root, game, pack, settings, account=None):
     java = settings["java"] or runtime.get_executable_path(pack["component"], root)
@@ -323,5 +344,12 @@ def launch_args(root, game, pack, settings, account=None):
                    nativesDirectory=str(root/"versions"/pack["version"]/"natives"),
                    jvmArguments=[f"-Xmx{settings['ram']}G", "-Dlog4j2.formatMsgNoLookups=true"])
     args = command.get_minecraft_command(pack["installed"], root, options)
+    # Forge's module loader must ignore the inherited vanilla client on the classpath.
+    # Our launcher uses <version>.jar instead of a copy named after the Forge profile.
+    if "-forge-" in pack["installed"]:
+        vanilla = pack["version"] + ".jar"
+        for index, arg in enumerate(args):
+            if arg.startswith("-DignoreList=") and vanilla not in arg.split("=", 1)[1].split(","):
+                args[index] = arg + "," + vanilla
     return [v.replace("${clientid}", settings.get("client", "") or "0").replace("${auth_xuid}", "0")
             for v in args]

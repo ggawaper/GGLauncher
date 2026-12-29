@@ -13,6 +13,7 @@ def run():
         root = Path(tmp)
         log = Path.cwd()/"gg-network-test.log"
         app = Launcher(root)
+        app._data["autoUpdates"] = False
         app._detect_pad = lambda: False
         save(root/"catalog.json", {"1.21.1":{"id":"1.21.1","type":"release"}})
         app._data.update(current="test",packs=[dict(id="test",name="Test",loader="Fabric",

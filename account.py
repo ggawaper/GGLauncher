@@ -4,6 +4,18 @@ from urllib.parse import urlparse, parse_qs
 from minecraft_launcher_lib import microsoft_account as msa
 import time
 import webbrowser
+import requests
+
+
+def upload_skin(token, png, model="classic"):
+    response=requests.post("https://api.minecraftservices.com/minecraft/profile/skins",
+                           headers={"Authorization":"Bearer "+token},
+                           data={"variant":model},files={"file":("skin.png",png,"image/png")},
+                           allow_redirects=False,timeout=(12,45))
+    if response.status_code not in (200,204):
+        raise ValueError({401:"Войдите в Microsoft заново",403:"Смена скина недоступна для этого профиля",
+                          429:"Слишком много запросов. Повторите позже."}.get(response.status_code,
+                          "Minecraft не принял скин (HTTP "+str(response.status_code)+")"))
 
 
 def login(client, cancelled):

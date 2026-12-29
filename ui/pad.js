@@ -13,6 +13,7 @@ function syncPad(s){
   if(fullPad&&!dialog.open)initialFocus()
 }
 function backAction(){
+  if($('#skinGallery'))return closeGallery()
   if($('#itemPanel'))return closeItems()
   if(picker)return picker.cancel()
   if(busy)return
@@ -135,6 +136,7 @@ function padMove(direction){
   focusPad(target)
 }
 function padInput(g,t){
+  if(screen==='skin'&&dialog.open&&!$('#skinGallery'))skinView?.stick(g.axes[2]||0,g.axes[3]||0,t)
   const buttons=g.buttons.map(b=>b.pressed), pressed=i=>buttons[i]&&!previousButtons[i]
   const x=g.axes[0]||0,y=g.axes[1]||0
   const axis=Math.max(Math.abs(x),Math.abs(y))>(held?.38:.58)?
@@ -142,7 +144,7 @@ function padInput(g,t){
   const dir=['up','down','left','right'].find((s,i)=>buttons[i+12])||axis
   if(dir||buttons.some(Boolean))padMode(true)
   if(pressed(1)||pressed(8)){
-    if(busy)cancelWork()
+    if(busy&&$('#phase'))cancelWork()
     else backAction()
   }else if($('#itemGrid')&&(pressed(4)||pressed(5))){
     drawItems(itemPage+(pressed(5)?1:-1),true)

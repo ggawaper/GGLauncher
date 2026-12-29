@@ -18,8 +18,8 @@ class Transfers:
     def begin(self,action,pack,plan):
         folder=self.root/"instances"/pack["id"]
         name=pack["name"]
-        source={"installOptiFine":"OptiFine","installGraphics":"Modrinth","installGGPad":"GGLauncher",
-                "importJar":"Локальный файл","create":"GGLauncher"}.get(action)
+        source={"installOptiFine":"OptiFine","installGraphics":"Modrinth","installGGPad":"GitHub",
+                "importJar":"Локальный файл","create":"GitHub"}.get(action)
         title={"installOptiFine":"OptiFine","installGraphics":"Sodium / Iris",
                "installGGPad":"GGPad","importJar":"Импорт JAR","create":"GGPad"}.get(action)
         if action=="install":

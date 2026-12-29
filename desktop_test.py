@@ -12,6 +12,15 @@ def prepare(root):
     save(fixture.with_suffix(".json"),{})
     names={}
     with ZipFile(fixture,"w") as jar:
+        texture=Image.new("RGBA",(64,64))
+        texture.paste("blue",(0,8,32,16))
+        texture.paste("red",(8,8,16,16))
+        buf=io.BytesIO()
+        texture.save(buf,"PNG")
+        from game_skin import NAMES
+        for shape in ("wide","slim"):
+            for name in NAMES:
+                jar.writestr(f"assets/minecraft/textures/entity/player/{shape}/{name}.png",buf.getvalue())
         for key,color in [("diamond","cyan"),("apple","red")]:
             buf=io.BytesIO()
             Image.new("RGBA",(16,16),color).save(buf,"PNG")
@@ -21,7 +30,7 @@ def prepare(root):
         jar.writestr("assets/minecraft/lang/en_us.json",json.dumps(names))
     import mods
     for mc, build in [("26.4.1","68.0.1"), ("1.21.11","61.0.8")]:
-        mods.install_ggpad(root/mc, dict(loader="Forge", version=mc, build=build, mods=[]))
+        assert mods.ggpad_jar(mc, "Forge", build).name in mods.GGPAD_HASHES
     # Exercise bundled TLS dependencies even in the offline test.
     import ssl
     import requests
@@ -50,11 +59,17 @@ def exercise(window, root):
         wait("$('#ggpadWrap').hidden && !$('#ggpad').checked")
         window.run_js("""
           window.originalRpc=rpc
-          rpc=async()=>['61.0.8']
+          rpc=async()=>({'61.0.8':'OptiFine_1.21.11_HD_U_J9.jar'})
           $('#build').innerHTML=option('61.0.9','61.0.9')+option('61.0.8','61.0.8')
           $('#opt').disabled=false;$('#opt').click()
         """)
         wait("$('#build').value==='61.0.8' && $('#build').disabled && !$('#savePack').disabled")
+        window.run_js("""$('#opt').click()
+          rpc=async()=>({'61.0.9':'preview_OptiFine_1.21.11_HD_U_J9_pre1.jar'})
+          $('#opt').click()""")
+        wait("!$('#previewWrap').hidden && $('#savePack').disabled")
+        window.run_js("$('#preview').click()")
+        wait("!$('#savePack').disabled")
         window.run_js("rpc=window.originalRpc;$('#opt').click()")
         wait("!$('#build').disabled && !$('#opt').checked")
         window.run_js("""
@@ -62,6 +77,18 @@ def exercise(window, root):
           ggpadBuilds=['61.0.8'];$('#build').onchange()
         """)
         wait("!$('#ggpadWrap').hidden && !$('#ggpad').checked")
+        window.run_js("""
+          rpc=async()=>({'61.0.7':'stable.jar','61.0.8':'preview_shared.jar'})
+          $('#ggpad').click();$('#opt').click()
+        """)
+        wait("$('#build').value==='61.0.8' && $('#ggpad').checked && !$('#previewWrap').hidden && $('#savePack').disabled")
+        window.run_js("""
+          $('#opt').click()
+          rpc=async()=>({'61.0.7':'stable.jar'})
+          $('#opt').click()
+        """)
+        wait("!$('#opt').checked && $('#ggpad').checked && $('#optNote').textContent.includes('нет общей версии')")
+        window.run_js("rpc=window.originalRpc;$('#ggpad').click()")
         window.run_js("$('#ggpad').click();$('#build').selectedIndex=1;$('#build').onchange()")
         wait("$('#ggpadWrap').hidden && !$('#ggpad').checked")
         window.run_js("loadBuilds()")
@@ -88,7 +115,17 @@ def exercise(window, root):
         window.run_js("padMode(false)")
         window.run_js("account(); $('#localNick').value='GG_Test';local()")
         wait("$('#nick').textContent.includes('GG_Test')&&!dialog.open")
-        window.run_js("settings();paint(true,2)")
+        window.run_js("""
+          settings()
+          rpc=async()=>({latest:'1.0.0',available:true})
+          $('#checkUpdates').click()
+        """)
+        wait("!$('#autoUpdates').checked && !$('#openRelease').hidden && $('#version').textContent.includes('1.0.0')")
+        window.run_js("about()")
+        wait("!$('#openRelease').hidden && $('#updateStatus').textContent.includes('1.0.0')")
+        window.run_js("rpc=async()=>{throw new Error('offline')};$('#checkUpdates').click()")
+        wait("$('#updateStatus').textContent.includes('offline') && !$('#checkUpdates').disabled")
+        window.run_js("rpc=window.originalRpc;releaseInfo=null;releaseError='';settings();paint(true,2)")
         wait("$('.themes button:last-child').getAttribute('aria-pressed')==='true' && $('.preferences .swatch[aria-pressed=true]')")
         window.run_js("const layoutPreview=$('[data-look=layout]');layoutPreview.value='compact';setLook(layoutPreview);setAccent('#3054a0')")
         wait("document.body.dataset.layout==='compact' && document.body.style.getPropertyValue('--a')==='#3054a0'")
@@ -103,8 +140,54 @@ def exercise(window, root):
           saveSettings()
         """)
         wait("state.appearance.library==='list' && !dialog.open")
-        window.run_js("skins();saveSkin()")
-        wait("state.skin && !dialog.open")
+        window.run_js("skins()")
+        wait("$('#saveSkin') && !$('#saveSkin').disabled && ctx.getImageData(8,8,1,1).data[0]===255")
+        window.run_js("""
+          window.originalModel=$('#model').toDataURL()
+          skinView.stick(1,0,500)
+        """)
+        wait("$('#model').toDataURL()!==originalModel")
+        window.run_js("""
+          skinView.reset()
+          window.testPixel=()=>{
+            const r=$('#paint').getBoundingClientRect()
+            remember();dot({clientX:r.left+12.5*r.width/64,clientY:r.top+11.5*r.height/64})
+          }
+          testPixel()
+        """)
+        wait("$('#model').toDataURL()!==originalModel")
+        window.run_js("undo()")
+        wait("$('#model').toDataURL()===originalModel")
+        window.run_js("brush(true);testPixel()")
+        wait("$('#model').toDataURL()!==originalModel")
+        wait("!$('#characters') && !$('#openGallery').disabled")
+        window.run_js("window.editedView=$('#model').toDataURL();$('#openGallery').click()")
+        wait("document.querySelectorAll('#characters canvas').length===9 && Array.from(document.querySelectorAll('#characters canvas')).every(c=>c.getContext('2d').getImageData(0,0,256,256).data.some(Boolean))")
+        window.run_js("window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))")
+        wait("dialog.open && !$('#characters') && $('#model').toDataURL()===editedView")
+        window.run_js("$('#openGallery').click();$('#characters [data-character=steve]').click()")
+        wait("!$('#saveSkin').disabled && $('#model').toDataURL()===originalModel")
+        window.run_js("""
+          window.skinTap=i=>{
+            padInput({buttons:Array.from({length:16},(_,n)=>({pressed:n===i})),axes:[]},600)
+            padInput({buttons:[],axes:[]},610)
+          }
+          $('#openGallery').focus();skinTap(0)
+        """)
+        wait("Array.from(document.querySelectorAll('#characters button'),b=>b.textContent).join(',')==='Стив,Алекс,Ари,Эфе,Кай,Макена,Нур,Санни,Зури'")
+        window.run_js("skinTap(1)")
+        wait("!$('#characters') && document.activeElement===$('#openGallery')")
+        window.run_js("skinTap(0);skinTap(15);skinTap(0)")
+        wait("skinModel==='slim' && !$('#saveSkin').disabled")
+        window.run_js("changeModel('classic')")
+        wait("skinModel==='classic' && !$('#saveSkin').disabled")
+        window.run_js("undo()")
+        wait("skinModel==='slim' && templateName==='alex'")
+        window.run_js("saveSkin()")
+        wait("state.skin && state.skinModel==='slim' && !dialog.open")
+        window.run_js("skins()")
+        wait("$('#saveSkin') && !$('#saveSkin').disabled && skinModel==='slim' && templateName==='alex'")
+        window.run_js("dialog.close()")
         window.run_js("location.reload()")
         wait("document.querySelector('h1')?.textContent==='Мой мир' && document.body.classList.contains('light')")
         wait("document.body.dataset.library==='list' && document.documentElement.style.fontSize==='115%' && document.body.classList.contains('hide-hints') && reducedMotion()")

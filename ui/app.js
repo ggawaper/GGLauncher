@@ -21,8 +21,9 @@ function show(title,html,kind=''){
   panel.querySelector('button').focus()
   if(padActive)requestAnimationFrame(initialFocus)
 }
-dialog.onclick=e=>{if(e.target===dialog&&!busy)$('#itemPanel')?closeItems():dialog.close()}
+dialog.onclick=e=>{if(e.target===dialog&&!busy)$('#skinGallery')?closeGallery():$('#itemPanel')?closeItems():dialog.close()}
 dialog.oncancel=e=>{
+  if($('#skinGallery')){e.preventDefault();return closeGallery()}
   if(busy||$('#itemPanel'))e.preventDefault()
   if($('#itemPanel'))closeItems()
 }
@@ -67,7 +68,7 @@ function render(){
   if(!state)return
   const p=pack()
   applyAppearance(state)
-  $('#version').textContent=state.version
+  renderUpdates()
   $('.account').title=state.account||state.nick+' · Офлайн'
   $('#nick').textContent=state.account?state.account:state.nick+' · Офлайн'
   if(state.skin)avatar(state.skin)
@@ -111,7 +112,7 @@ async function choose(i){
   if(padActive)initialFocus()
 }
 function library(){ show('Мои сборки','<div class="libraryGrid">'+($('.cards').innerHTML||'<p>У вас пока нет сборок.</p>')+'</div>'+btn('Новая сборка','createPack()','primary'),'library') }
-async function createPack(refresh=false){
+async function createPack(refresh=false,optVersion=null){
   show('Новая сборка','<p>Загружаем каталог Mojang…</p>','create')
   const id=ticket
   try{
@@ -128,14 +129,23 @@ async function createPack(refresh=false){
     '<label>Загрузчик<select id="loader" onchange="loadBuilds()"><option>Vanilla</option><option>Fabric</option><option>Forge</option></select></label>'+
     '<label id="optWrap" hidden><input type="checkbox" id="opt" onchange="chooseOpt()"> Установить OptiFine и подобрать Forge</label>'+
     '<small id="optNote" hidden></small>'+
+    '<label id="previewWrap" hidden><input type="checkbox" id="preview" onchange="document.getElementById(&quot;savePack&quot;).disabled=!this.checked"> Согласен установить предварительный выпуск OptiFine</label>'+
     '<label id="buildWrap" hidden>Версия загрузчика<select id="build" onchange="offerGGPad()"></select></label>'+
     '<label id="sodiumWrap" hidden><input type="checkbox" id="sodium" onchange="chooseGraphics()"> Установить Sodium для повышения FPS</label>'+
     '<label id="irisWrap" hidden><input type="checkbox" id="iris" checked> Добавить Iris для поддержки шейдеров</label>'+
-    '<label id="ggpadWrap" hidden><input type="checkbox" id="ggpad"> Установить GGPad для управления геймпадом в игре</label>'+
+    '<label id="ggpadWrap" hidden><input type="checkbox" id="ggpad"> Установить GGPad с GitHub для игры с геймпадом · настройки F8</label>'+
     '<div class="row">'+btn('Обновить список','createPack(true)')+'<button id="savePack" class="primary" onclick="savePack()">Создать сборку</button></div>','create')
   $('#name').placeholder='Например, Северная тайга'
   populate()
-  $('#name').focus()
+  if(optVersion && Array.from($('#ver').options).some(o=>o.value===optVersion)){
+    $('#ver').value=optVersion
+    $('#loader').value='Forge'
+    await loadBuilds()
+    if(id+1!==ticket||$('#opt').disabled)return
+    $('#opt').checked=true
+    await chooseOpt()
+  }
+  $('#name')?.focus()
 }
 function populate(){
   $('#ver').innerHTML=versions.filter(([v,t])=>t.startsWith($('#type').value)&&v.toLowerCase().includes($('#filter').value.toLowerCase())).map(([v])=>option(v,v)).join('')
@@ -144,6 +154,9 @@ function populate(){
 let buildSeq=0,ggpadBuilds=[]
 async function chooseOpt(){
   const seq=buildSeq,id=ticket,box=$('#opt'),build=$('#build'),note=$('#optNote')
+  $('#previewWrap').hidden=true
+  $('#preview').checked=false
+  $('#savePack').disabled=false
   note.hidden=!box.checked
   build.disabled=box.checked
   if(!box.checked)return
@@ -151,18 +164,28 @@ async function chooseOpt(){
   $('#savePack').disabled=true
   note.textContent='Подбираем совместимый Forge…'
   try{
-    const matches=await rpc('optVersions',{version:$('#ver').value})
+    const matches=await rpc('optVersions',{version:$('#ver').value,details:true,preview:true})
     if(seq!==buildSeq||id!==ticket)return
-    const best=matches.includes(build.value)?build.value:matches.find(v=>Array.from(build.options).some(o=>o.value===v))
-    if(!best)throw new Error('Для этой версии Minecraft нет стабильного OptiFine с подходящим Forge.')
+    const available=new Set(Array.from(build.options,o=>o.value))
+    const choices=Object.keys(matches).filter(v=>available.has(v))
+    const shared=choices.filter(v=>ggpadBuilds.includes(v))
+    const best=shared.find(v=>!matches[v].startsWith('preview_'))||shared[0]||choices[0]
+    if(!best)throw new Error('В каталоге OptiFine нет выпуска с указанной совместимой версией Forge для этого Minecraft.')
+    if(!shared.length&&$('#ggpad').checked)
+      throw new Error('Для GGPad и OptiFine нет общей версии Forge. Чтобы установить только OptiFine, снимите отметку GGPad.')
     build.value=best
     offerGGPad()
-    note.textContent='Для OptiFine выбран Forge '+best+'.'
+    $('#previewWrap').hidden=!matches[best].startsWith('preview_')
+    note.textContent=matches[best]+' · Forge '+best+
+      (shared.length?' · Совместимо с GGPad':ggpadBuilds.length?'. Для GGPad нужен другой Forge.':'')
   }catch(e){
     box.checked=build.disabled=false
     note.textContent=e.message
   }finally{
-    if(seq===buildSeq&&id===ticket)box.disabled=$('#savePack').disabled=false
+    if(seq===buildSeq&&id===ticket){
+      box.disabled=false
+      $('#savePack').disabled=!$('#previewWrap').hidden
+    }
   }
 }
 function offerGGPad(){
@@ -183,6 +206,8 @@ async function loadBuilds(){
   $('#sodiumWrap').hidden=$('#irisWrap').hidden=true
   $('#sodium').checked=false
   $('#iris').checked=true
+  $('#previewWrap').hidden=true
+  $('#preview').checked=false
   $('#opt').checked=$('#build').disabled=false
   $('#opt').disabled=$('#optNote').hidden=true
   $('#buildWrap').hidden=loader==='Vanilla'
@@ -207,10 +232,11 @@ async function loadBuilds(){
 async function savePack(){
   $('#savePack').disabled=true
   const opt=$('#loader').value==='Forge'&&$('#opt').checked
+  const preview=opt&&!$('#previewWrap').hidden&&$('#preview').checked
   const sodium=$('#loader').value==='Fabric'&&$('#sodium').checked,iris=$('#iris').checked
   try{await update('create',{version:$('#ver').value,loader:$('#loader').value,build:$('#build').value,
     name:$('#name').value,icon:$('#iconField').dataset.item,ggpad:$('#ggpad').checked},!opt&&!sodium)
-    if(opt)await optifine()
+    if(opt)await installOpt(preview)
     if(sodium)await graphics(iris)
   }
   finally{if($('#savePack'))$('#savePack').disabled=false}
@@ -288,7 +314,34 @@ async function local(){
   await update('offline')
 }
 function login(){return work('Вход в Microsoft','login',{client:$('#client').value})}
-function prefs(){return {nick:state.nick,light:state.light,color:state.color,ram:state.ram,padMode:state.padMode,appearance:{...state.appearance}}}
+let releaseInfo=null,checkingRelease=false,releaseError=''
+function updateFields(){
+  return '<section><h3>Обновления</h3><small id="updateStatus" role="status"></small>'+
+    '<div class="row"><button id="checkUpdates" class="outline" onclick="checkUpdates()">Проверить обновления</button>'+
+    '<button id="openRelease" class="primary" onclick="rpc(\'openRelease\')" hidden>Открыть выпуск на GitHub ↗</button></div></section>'
+}
+function renderUpdates(){
+  const badge=$('#version'),latest=releaseInfo?.latest,available=releaseInfo?.available
+  badge.textContent=available?'Доступна '+latest:state.version
+  badge.classList.toggle('releaseAvailable',!!available)
+  const status=$('#updateStatus')
+  if(!status)return
+  const result=available?'Доступна версия '+latest+'.':latest===state.version?'Установлена последняя версия.':
+    latest?'Версия на GitHub — '+latest+'. Установленная версия новее.':'Стабильные выпуски на GitHub.'
+  status.textContent='GGLauncher '+state.version+' · '+(checkingRelease?'Проверяем GitHub…':releaseError||result)
+  $('#checkUpdates').disabled=checkingRelease
+  $('#openRelease').hidden=!available
+}
+async function checkUpdates(){
+  if(checkingRelease)return
+  checkingRelease=true
+  releaseError=''
+  renderUpdates()
+  try{releaseInfo=await rpc('checkUpdates')}
+  catch(e){releaseError=e.message}
+  finally{checkingRelease=false;renderUpdates()}
+}
+function prefs(){return {nick:state.nick,light:state.light,color:state.color,ram:state.ram,padMode:state.padMode,autoUpdates:state.autoUpdates,appearance:{...state.appearance}}}
 let draft
 function settings(){
   draft=prefs()
@@ -298,7 +351,10 @@ function settings(){
     '</select><small id="padStatus"></small></label>'+
     '</section><section><h3>Запуск игры</h3><label>Память Java · <output>'+state.ram+'</output> ГБ<input type="range" min="1" max="32" value="'+state.ram+'" oninput="draft.ram=+this.value;this.previousElementSibling.textContent=this.value"></label>'+
     '<div>Java<small id="javaPath">'+esc(state.java||'Автоматически от Mojang')+'</small></div><div class="row">'+btn('Выбрать Java','pickJava()')+btn('Автоматически','autoJava()')+'</div>'+
-    '<h3>Данные лаунчера</h3><small>'+esc(state.root)+'</small>'+btn('Открыть папку','openRoot()')+'</section></div></div><div class="row saveBar">'+btn('Отмена','dialog.close()')+btn('Сохранить','saveSettings()','primary')+'</div>','settings')
+    '<h3>Данные лаунчера</h3><small>'+esc(state.root)+'</small>'+btn('Открыть папку','openRoot()')+'</section>'+updateFields()+
+    '<label><input id="autoUpdates" type="checkbox" onchange="draft.autoUpdates=this.checked"> Проверять при запуске</label></div></div><div class="row saveBar">'+btn('Отмена','dialog.close()')+btn('Сохранить','saveSettings()','primary')+'</div>','settings')
+  $('#autoUpdates').checked=draft.autoUpdates
+  renderUpdates()
   $('#padMode').value=draft.padMode
   syncAppearanceFields()
   updatePadStatus()
@@ -317,7 +373,7 @@ async function saveSettings(){
   if(selectedCover?.id===state.appearance.background)savedCover=selectedCover
 }
 function openRoot(){return rpc('root')}
-function about(){show('GGLauncher '+state.version,'<p>Неофициальный лаунчер Minecraft Java Edition. Проект не связан с Mojang или Microsoft и не одобрен ими.</p><p>Крестовина или левый стик — перемещение. A — выбор, B — назад, LB и RB — смена сборки, Y — моды. A открывает список и подтверждает выбор. Вверх и вниз — перемещение, влево и вправо — по страницам, B — отмена.</p>')}
+function about(){show('GGLauncher '+state.version,updateFields()+'<p>Неофициальный лаунчер Minecraft Java Edition. Проект не связан с Mojang или Microsoft и не одобрен ими.</p><p>Крестовина или левый стик — перемещение. A — выбор, B — назад, LB и RB — смена сборки, Y — моды. A открывает список и подтверждает выбор. Вверх и вниз — перемещение, влево и вправо — по страницам, B — отмена.</p>');renderUpdates()}
 
 let source='Modrinth'
 function site(name){return rpc('website',{source:name})}
@@ -331,8 +387,27 @@ function graphicsButtons(p){
   return '<div class="row">'+(!iris?btn(sodium?'Добавить Iris':'Sodium + Iris','graphics(true)','outline graphics'):'')+
     (!sodium?btn('Только Sodium','graphics(false)'):'')+'</div>'
 }
-function optifine(){
-  return work('Установка OptiFine · '+pack().version,'installOptiFine',{id:state.current})
+async function optifine(){
+  const p=pack()
+  show('OptiFine','<p>Проверяем совместимость с Forge '+esc(p.build)+'…</p>')
+  const id=ticket
+  try{
+    const builds=await rpc('optVersions',{version:p.version,details:true,preview:true})
+    if(ticket!==id)return
+    const name=builds[p.build]
+    if(name&&!name.startsWith('preview_'))return installOpt(false)
+    const choices=Object.keys(builds)
+    const message=name?'Для этой сборки доступен предварительный выпуск '+name+'.':
+      choices.length?'OptiFine для Minecraft '+p.version+' указывает Forge '+choices.join(', ')+'. В текущей сборке останется Forge '+p.build+'.':
+        'Для Minecraft '+p.version+' в каталоге OptiFine нет выпуска с указанной версией Forge.'
+    show('OptiFine','<p>'+esc(message)+'</p>'+
+      (name?btn('Установить предварительный выпуск','installOpt(true)','primary'):
+        choices.length?btn('Создать отдельную сборку','createPack(false,pack().version)','primary'):'')+
+      btn('Импорт JAR','importJar(true)')+btn('Назад','mods()'))
+  }catch(e){if(id===ticket)show('OptiFine','<p>'+esc(e.message)+'</p>'+btn('Повторить','optifine()')+btn('Импорт JAR','importJar(true)')+btn('Назад','mods()'))}
+}
+function installOpt(preview){
+  return work('Установка OptiFine · '+pack().version,'installOptiFine',{id:state.current,preview})
 }
 async function importJar(opt=false){
   const n=pack().mods.length
@@ -379,6 +454,7 @@ async function boot(){
   if(state.appearance.background)await loadCover(state.appearance.background)
   render()
   poll()
+  if(state.autoUpdates)checkUpdates()
   if(navigator.getGamepads)requestAnimationFrame(controller)
 }
 if(window.pywebview?.api)boot()
