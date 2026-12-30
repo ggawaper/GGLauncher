@@ -70,6 +70,18 @@ h2 { font-size: clamp(30px, 3.4vw, 44px); font-weight: 750; letter-spacing: -.05
 .text-link { color: var(--mint); text-underline-offset: 4px; text-decoration: underline; font-size: 14px; }
 .download-links { display: flex; flex-wrap: wrap; gap: 9px; }
 .download-links small { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+#all-platforms[hidden] { display: none; }
+.launcher-downloads { grid-template-columns: 1fr minmax(360px, 1.15fr); }
+.launcher-downloads .text-link { display: inline-block; margin: 8px 18px 0 0; }
+.launcher-downloads .download-links { display: grid; }
+.launcher-downloads .button { display: grid; grid-template-columns: 1fr auto auto; }
+.launcher-downloads .button::after { content: "↓"; font-size: 18px; }
+.launcher-downloads small { font-weight: 500; }
+.launcher-downloads .primary small { color: inherit; }
+@media (max-width: 480px) {
+  .launcher-downloads .button { grid-template-columns: 1fr auto; gap: 3px; }
+  .launcher-downloads .button::after { grid-area: 1 / 2 / 3; }
+}
 .footer { display: flex; align-items: baseline; gap: 16px; padding-block: 20px 30px; border-top: 1px solid var(--line); }
 .footer span { font-weight: 750; }
 .footer p { flex: 1; color: var(--muted); font-size: 13px; }

@@ -8,6 +8,7 @@
   <title>GGLauncher — лаунчер для Minecraft Java Edition</title>
   <link rel="icon" href="assets/logo.webp" type="image/webp">
   <link rel="stylesheet" href="style.css">
+  <script defer src="downloads.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">К содержанию</a>
@@ -31,8 +32,8 @@
           <h1 id="hero-title">Свои миры.<br><em>Свои сборки.</em></h1>
           <p class="intro">GGLauncher собирает версии, моды и настройки Minecraft в одной библиотеке. Выбирайте сборку и возвращайтесь к игре.</p>
           <div class="actions">
-            <a class="button primary" href="#download">Скачать GGLauncher <span aria-hidden="true">↓</span></a>
-            <a class="button secondary" href="#features">Возможности</a>
+            <a class="button primary" id="quick-download" href="#download"><span>Скачать GGLauncher</span> <span aria-hidden="true">↓</span></a>
+            <a class="button secondary" id="all-platforms" href="#download" hidden>Все платформы</a>
           </div>
           <p class="platforms">Windows · macOS · Linux · Steam Deck</p>
         </div>
@@ -66,16 +67,19 @@
     </section>
 
     <section class="wrap downloads" id="download" aria-labelledby="download-title">
-      <div class="download-panel">
+      <div class="download-panel launcher-downloads">
         <div>
-          <h2 id="download-title">Скачать GGLauncher</h2>
-          <p>Распакуйте архив целиком и запустите лаунчер. Для готовых пакетов установка Python не нужна.</p>
+          <h2 id="download-title">GGLauncher 0.4.12</h2>
+          <p id="platform-help" aria-live="polite">Выберите свою платформу и распакуйте архив целиком. Python уже в комплекте.</p>
           <a class="text-link" href="https://github.com/ggawaper/GGLauncher#пакеты-для-настольных-систем">Инструкции для всех систем <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="https://github.com/ggawaper/GGLauncher/releases">Все выпуски <span aria-hidden="true">↗</span></a>
         </div>
-        <div class="download-links">
-          <a class="button primary" href="https://github.com/ggawaper/GGLauncher/releases/latest">Выбрать версию для своей ОС <span aria-hidden="true">↓</span></a>
-          <a class="button secondary" href="https://github.com/ggawaper/GGLauncher/releases">Все выпуски <span aria-hidden="true">↗</span></a>
-          <small>Для Windows нужен Microsoft Edge WebView2 Runtime.</small>
+        <div class="download-links" role="group" aria-label="Скачать архив для своей платформы">
+          <a class="button secondary" data-os="windows" href="https://github.com/ggawaper/GGLauncher/releases/download/v0.4.12/GGLauncher-0.4.12-win-x64.zip"><span>Windows x64</span><small>ZIP · 25 МБ</small></a>
+          <a class="button secondary" data-os="mac-arm" href="https://github.com/ggawaper/GGLauncher/releases/download/v0.4.12/GGLauncher-0.4.12-macos-arm64.tar.gz"><span>macOS · Apple Silicon</span><small>TAR.GZ · 34 МБ</small></a>
+          <a class="button secondary" data-os="mac-intel" href="https://github.com/ggawaper/GGLauncher/releases/download/v0.4.12/GGLauncher-0.4.12-macos-x64.tar.gz"><span>macOS · Intel</span><small>TAR.GZ · 35 МБ</small></a>
+          <a class="button secondary" data-os="linux" href="https://github.com/ggawaper/GGLauncher/releases/download/v0.4.12/GGLauncher-0.4.12-linux-x64.tar.gz"><span>Linux x64</span><small>TAR.GZ · 260 МБ</small></a>
+          <a class="button secondary" data-os="deck" href="https://github.com/ggawaper/GGLauncher/releases/download/v0.4.12/GGLauncher-0.4.12-steam-deck.tar.gz"><span>SteamOS / Steam Deck</span><small>TAR.GZ · 260 МБ</small></a>
         </div>
       </div>
     </section>
