@@ -59,6 +59,10 @@ def xinput_detector():
 
 
 def default_root():
+    if sys.platform == "darwin" and APP.parent.name == "Resources" and APP.parent.parent.parent.suffix == ".app":
+        portable = APP.parent.parent.parent.parent / "portable"
+        if portable.is_dir():
+            return portable
     if getattr(sys, "frozen", False):
         folder = Path(sys.executable).parent
         if sys.platform == "darwin" and folder.parent.parent.suffix == ".app":

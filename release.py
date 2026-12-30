@@ -58,7 +58,7 @@ def write_notices():
 
 def unix_archive(target, application, documents, deck=False):
     archive = DIST / f"GGLauncher-{VERSION}-{target}.tar.gz"
-    with tarfile.open(archive, "w:gz") as output:
+    with tarfile.open(archive, "w:gz", compresslevel=5) as output:
         output.add(application, arcname=application.name)
         for path in documents:
             output.add(path, arcname=path.name)

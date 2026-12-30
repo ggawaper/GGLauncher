@@ -3,6 +3,10 @@ name: Build GGLauncher
 on:
   workflow_dispatch:
     inputs:
+      cross_mac:
+        description: Assemble macOS apps with prebuilt Darwin runtimes on Linux
+        type: boolean
+        default: false
       publish:
         description: Publish a stable GitHub release after all checks pass
         type: boolean
@@ -25,9 +29,9 @@ jobs:
           - target: win-x64
             runner: windows-2022
           - target: macos-x64
-            runner: macos-26-intel
+            runner: ${{ inputs.cross_mac && 'ubuntu-24.04' || 'macos-26-intel' }}
           - target: macos-arm64
-            runner: macos-26
+            runner: ${{ inputs.cross_mac && 'ubuntu-24.04' || 'macos-26' }}
           - target: linux-x64
             runner: ubuntu-22.04
     steps:
@@ -37,13 +41,24 @@ jobs:
           python-version: '3.12'
           cache: pip
       - name: Install Linux display dependencies
-        if: runner.os == 'Linux'
+        if: matrix.target == 'linux-x64'
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb xauth xdg-utils libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-shape0 libpulse0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0 libasound2 libnss3
-      - run: python -m pip install -r requirements.txt
-      - run: python -m unittest -v
-      - run: python build.py
+      - name: Assemble macOS app and validate Mach-O architectures
+        if: inputs.cross_mac && startsWith(matrix.target, 'macos-')
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          python -m pip install uv pillow==13.0.0
+          python package_macos.py "${TARGET#macos-}"
+      - name: Build native launcher
+        if: ${{ !(inputs.cross_mac && startsWith(matrix.target, 'macos-')) }}
+        shell: bash
+        run: |
+          python -m pip install -r requirements.txt
+          python -m unittest -v
+          python build.py
       - name: Check Windows binary
         if: runner.os == 'Windows'
         run: |
@@ -54,13 +69,14 @@ jobs:
         if: runner.os == 'macOS'
         run: python -c "import subprocess; subprocess.run(['dist/GGLauncher.app/Contents/MacOS/GGLauncher', '--self-test'], check=True, timeout=120)"
       - name: Check Linux binary
-        if: runner.os == 'Linux'
+        if: matrix.target == 'linux-x64'
         env:
           QT_QPA_PLATFORM: xcb
         run: timeout 120 xvfb-run -a dist/GGLauncher/GGLauncher --self-test
       - run: python release.py
+        if: ${{ !(inputs.cross_mac && startsWith(matrix.target, 'macos-')) }}
       - name: Check Steam Deck archive
-        if: runner.os == 'Linux'
+        if: matrix.target == 'linux-x64'
         run: |
           tar -xzf dist/GGLauncher-*-steam-deck.tar.gz -C "$RUNNER_TEMP"
           test -x "$RUNNER_TEMP/GGLauncher/SteamDeck.sh"
@@ -76,7 +92,7 @@ jobs:
             dist/SHA256SUMS.txt
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
-        if: runner.os == 'Linux'
+        if: matrix.target == 'linux-x64'
         with:
           name: GGLauncher-steam-deck
           path: |
@@ -131,4 +147,7 @@ jobs:
 
           Windows-пакет не подписан, приложение macOS не нотариализовано. Контрольные суммы архивов приведены в SHA256SUMS.txt.
           NOTES
+          if [[ "${{ inputs.cross_mac }}" == true ]]; then
+            echo 'Пакеты для macOS 14+ собраны на Linux из компонентов для macOS. Архитектуры проверены, запуск на Mac не тестировался.' >> notes.md
+          fi
           gh release create "v$VERSION" assets/* --target "$GITHUB_SHA" --title "GGLauncher $VERSION" --notes-file notes.md --latest
