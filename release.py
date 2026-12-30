@@ -114,7 +114,7 @@ def main():
             checksum = hashlib.file_digest(stream, "sha256").hexdigest()
         sums.append(f"{checksum}  {path.name}\n")
         print(path)
-    (DIST / "SHA256SUMS.txt").write_text("".join(sums), encoding="ascii")
+    (DIST / "SHA256SUMS.txt").write_text("".join(sums), encoding="ascii", newline="\n")
 
 
 if __name__ == "__main__":

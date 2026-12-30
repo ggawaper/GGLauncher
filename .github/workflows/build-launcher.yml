@@ -25,9 +25,9 @@ jobs:
           - target: win-x64
             runner: windows-2022
           - target: macos-x64
-            runner: macos-15-intel
+            runner: macos-26-intel
           - target: macos-arm64
-            runner: macos-15
+            runner: macos-26
           - target: linux-x64
             runner: ubuntu-22.04
     steps:
@@ -46,7 +46,10 @@ jobs:
       - run: python build.py
       - name: Check Windows binary
         if: runner.os == 'Windows'
-        run: python -c "import subprocess; subprocess.run(['dist/GGLauncher.exe', '--self-test'], check=True, timeout=120)"
+        run: |
+          python -c "import subprocess; subprocess.run(['dist/GGLauncher.exe', '--self-test'], check=True, timeout=120)"
+          if (Test-Path self-test.log) { Get-Content self-test.log }
+          exit $LASTEXITCODE
       - name: Check macOS app
         if: runner.os == 'macOS'
         run: python -c "import subprocess; subprocess.run(['dist/GGLauncher.app/Contents/MacOS/GGLauncher', '--self-test'], check=True, timeout=120)"

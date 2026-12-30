@@ -43,11 +43,14 @@ def exercise(window, root):
         end = time.monotonic()+12
         while not window.evaluate_js("Boolean("+condition+")"):
             if time.monotonic()>end:
-                raise RuntimeError(condition+" "+str(window.evaluate_js("document.body.innerText")))
+                details = window.evaluate_js("[innerWidth,innerHeight,document.activeElement.outerHTML.slice(0,160),document.body.innerText]")
+                raise RuntimeError(condition+" "+str(details))
             time.sleep(.1)
     try:
         wait("document.querySelector('h1')?.textContent==='Первая сборка'")
         wait("document.querySelector('.brand img').naturalWidth>0")
+        # Keep real hardware polling from clearing simulated button presses between frames.
+        window.run_js("controller=()=>{}")
         window.run_js("document.querySelector('.play').click()")
         wait("document.querySelector('#ver')?.value==='1.21.1'")
         wait("$('#iconField svg.art') && $('#iconField small').textContent.includes('Vanilla')")
@@ -256,6 +259,10 @@ def exercise(window, root):
             raise RuntimeError("Exit confirmation did not close the window")
         print("Desktop test passed")
     except Exception:
+        import sys
+        if sys.stderr is None:
+            from pathlib import Path
+            Path("self-test.log").write_text(traceback.format_exc(), encoding="utf-8")
         traceback.print_exc()
     finally:
         if not window.events.closed.is_set():

@@ -586,7 +586,7 @@ def main(test=None, steam_deck=False):
         api._fullscreen = steam_deck and api._data["padMode"] != "off"
         window = webview.create_window("GGLauncher", PAGE,
                        js_api=api, width=1280, height=800, min_size=(860, 600), fullscreen=api._fullscreen,
-                       background_color="#0e1116", hidden=test is not None)
+                       background_color="#0e1116", hidden=test is not None and not os.getenv("GITHUB_ACTIONS"))
         def closing():
             if api._game or api._busy.locked():
                 threading.Thread(target=window.run_js, args=(
